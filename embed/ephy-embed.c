@@ -37,6 +37,9 @@
 #include "ephy-floating-bar.h"
 #include "ephy-notification-container.h"
 #include "ephy-prefs.h"
+#if HAVE_PRIEL
+#include "ephy-pull-refresh.h"
+#endif
 #include "ephy-settings.h"
 #include "ephy-string.h"
 #include "ephy-web-view.h"
@@ -62,6 +65,7 @@ struct _EphyEmbed {
   WebKitWebView *web_view;
   GSList *destroy_on_transition_list; /* unowned GtkWidgets */
   GtkWidget *overlay;
+  GtkWidget *pull_refresh;
   GtkWidget *floating_bar;
   GtkWidget *progress;
   GtkWidget *fullscreen_message_label;
@@ -743,6 +747,7 @@ ephy_embed_constructed (GObject *object)
   EphyEmbedShell *shell = ephy_embed_shell_get_default ();
   WebKitWebInspector *inspector;
   GtkEventController *controller;
+  GtkWidget *page;
 
   G_OBJECT_CLASS (ephy_embed_parent_class)->constructed (object);
 
@@ -756,7 +761,11 @@ ephy_embed_constructed (GObject *object)
   embed->overlay = gtk_overlay_new ();
 
   gtk_widget_set_vexpand (embed->overlay, TRUE);
-  gtk_overlay_set_child (GTK_OVERLAY (embed->overlay), gtk_graphics_offload_new (GTK_WIDGET (embed->web_view)));
+  page = gtk_graphics_offload_new (GTK_WIDGET (embed->web_view));
+#if HAVE_PRIEL
+  page = embed->pull_refresh = ephy_pull_refresh_new (EPHY_WEB_VIEW (embed->web_view), page);
+#endif
+  gtk_overlay_set_child (GTK_OVERLAY (embed->overlay), page);
 
   /* Floating message popup for fullscreen mode. */
   embed->fullscreen_message_label = gtk_label_new (NULL);
@@ -883,6 +892,24 @@ ephy_embed_set_find_toolbar_at_bottom (EphyEmbed *embed,
 
   gtk_box_reorder_child_after (GTK_BOX (embed), GTK_WIDGET (embed->find_toolbar),
                                at_bottom ? embed->overlay : NULL);
+}
+
+/**
+ * ephy_embed_set_pull_to_refresh:
+ * @embed: an #EphyEmbed
+ * @enabled: whether pulling the page down at its top reloads it
+ *
+ * Does nothing when Web was built without Priel.
+ */
+void
+ephy_embed_set_pull_to_refresh (EphyEmbed *embed,
+                                gboolean   enabled)
+{
+  g_assert (EPHY_IS_EMBED (embed));
+
+#if HAVE_PRIEL
+  ephy_pull_refresh_set_active (EPHY_PULL_REFRESH (embed->pull_refresh), enabled);
+#endif
 }
 
 /**

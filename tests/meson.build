@@ -219,6 +219,28 @@ if get_option('unit_tests').enabled()
     env: envs
   )
 
+  pull_refresh_script_test = executable('test-ephy-pull-refresh-script',
+    'ephy-pull-refresh-script-test.c',
+    dependencies: ephymain_dep,
+    c_args: test_cargs,
+  )
+  test('Pull to refresh script test',
+       pull_refresh_script_test,
+       env: envs
+  )
+
+  if priel_dep.found()
+    pull_refresh_test = executable('test-ephy-pull-refresh',
+      'ephy-pull-refresh-test.c',
+      dependencies: ephymain_dep,
+      c_args: test_cargs,
+    )
+    test('Pull to refresh test',
+         pull_refresh_test,
+         env: envs
+    )
+  endif
+
   web_view_test = executable('test-ephy-web-view',
     'ephy-web-view-test.c',
     resources,

@@ -542,8 +542,10 @@ ephy_window_set_adaptive_mode (EphyWindow       *window,
   sync_chromes_visibility (window);
 
   for (int i = 0; window->tab_view && i < ephy_tab_view_get_n_pages (window->tab_view); i++) {
-    ephy_embed_set_find_toolbar_at_bottom (EPHY_EMBED (ephy_tab_view_get_nth_page (window->tab_view, i)),
-                                           adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW);
+    EphyEmbed *embed = EPHY_EMBED (ephy_tab_view_get_nth_page (window->tab_view, i));
+
+    ephy_embed_set_find_toolbar_at_bottom (embed, adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW);
+    ephy_embed_set_pull_to_refresh (embed, adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW);
   }
 
   ephy_tab_swipe_set_enabled (window->tab_swipe, adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW);
@@ -3400,6 +3402,7 @@ tab_view_page_attached_cb (AdwTabView *tab_view,
   LOG ("page-attached tab view %p embed %p position %d\n", tab_view, embed, position);
 
   ephy_embed_set_find_toolbar_at_bottom (embed, window->adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW);
+  ephy_embed_set_pull_to_refresh (embed, window->adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW);
 
   g_signal_connect_object (ephy_embed_get_web_view (embed), "download-only-load",
                            G_CALLBACK (download_only_load_cb), window, G_CONNECT_AFTER);

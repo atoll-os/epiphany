@@ -28,6 +28,12 @@ option('granite',
   description: 'Enable elementary OS integration. Requires Granite'
 )
 
+option('priel',
+  type: 'feature',
+  value: 'auto',
+  description: 'Reload a page by pulling it down in narrow windows. Requires Priel'
+)
+
 option('man-pages',
   type: 'feature',
   value: 'auto',

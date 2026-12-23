@@ -105,6 +105,7 @@ libsoup_dep = dependency('libsoup-3.0', version: '>= 2.99.4')
 libxml_dep = dependency('libxml-2.0', version: '>= 2.6.12')
 nettle_dep = dependency('nettle', version: nettle_requirement)
 portal_dep = dependency('libportal-gtk4', version: '>= 0.6')
+priel_dep = dependency('priel-0', version: '>= 0.0.3', required: get_option('priel'))
 pwquality_dep = dependency('pwquality')
 sqlite3_dep = dependency('sqlite3', version: '>= 3.22')
 webkitgtk_dep = dependency('webkitgtk-6.0', version: webkitgtk_requirement)
@@ -112,6 +113,10 @@ webkitgtk_web_extension_dep = dependency('webkitgtk-web-process-extension-6.0', 
 
 if granite_dep.found()
   conf.set('USE_GRANITE', 1)
+endif
+
+if priel_dep.found()
+  conf.set('HAVE_PRIEL', 1)
 endif
 
 webkit_revision = webkitgtk_dep.get_variable(pkgconfig: 'revision', default_value: '')

@@ -1411,6 +1411,11 @@ ephy_embed_shell_register_ucm (EphyEmbedShell           *shell,
   /* User Scripts */
   ephy_embed_prefs_apply_user_style (ucm);
   ephy_embed_prefs_apply_user_javascript (ucm);
+
+#if HAVE_PRIEL
+  /* EphyPullRefresh connects to this one */
+  webkit_user_content_manager_register_script_message_handler (ucm, "pullRefresh", priv->guid);
+#endif
 }
 
 void
@@ -1437,6 +1442,9 @@ ephy_embed_shell_unregister_ucm (EphyEmbedShell           *shell,
   webkit_user_content_manager_unregister_script_message_handler (ucm,
                                                                  "autofillAskUser",
                                                                  priv->guid);
+#if HAVE_PRIEL
+  webkit_user_content_manager_unregister_script_message_handler (ucm, "pullRefresh", priv->guid);
+#endif
 }
 
 void
