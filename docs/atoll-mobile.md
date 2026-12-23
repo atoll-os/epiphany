@@ -21,6 +21,7 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | look at the history | the dialog is 374 px wide and cut off |
 | reload the page | only the button; a pull at the top does nothing |
 | fill in a field low on the page | the keyboard opens over it, and it comes back only with the first letter; the bars take 118 px of the 490 that are left |
+| open what I just downloaded | "Download finished" has no button; the list is a popover cut off at the right |
 | see whether I can go back | the button is wrong after the bookmarks or the tab overview |
 
 ## What changes in a narrow window
@@ -37,9 +38,10 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | "Tab closed" with Undo in the overview | "Reopen Closed Tab" in the menu, Ctrl+Shift+T |
 | Pull the page down at its top to reload it. Needs a build with Priel (option `priel`) | the button in the address, Ctrl+R |
 | With an on-screen keyboard open, the field that was tapped is moved into view and the bars make room: only the line with the host stays, or the address while it is what is typed | tap the line for the address |
+| The downloads in a sheet, the newest first. A tap on one opens it | - |
 | The history fits; the button that clears it has only its icon | - |
 
-For wide windows too: Back and Forward are right after the bookmarks or the tab overview were closed, and a suggestion is only what is
+For wide windows too: "Download finished" has a button that opens the file, Back and Forward are right after the bookmarks or the tab overview were closed, and a suggestion is only what is
 searched for; the icon tells it from a page.
 
 The sheets fit at 150 % text size, and the swipe is mirrored for languages that are written from right to left.

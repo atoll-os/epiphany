@@ -72,6 +72,17 @@ if get_option('unit_tests').enabled()
        env: envs
   )
 
+  downloads_sheet_test = executable('test-ephy-downloads-sheet',
+    'ephy-downloads-sheet-test.c',
+    resources,
+    dependencies: ephymain_dep,
+    c_args: test_cargs,
+  )
+  test('Downloads sheet test',
+       downloads_sheet_test,
+       env: envs
+  )
+
   screen_keyboard_test = executable('test-ephy-screen-keyboard',
     'ephy-screen-keyboard-test.c',
     dependencies: ephymain_dep,
