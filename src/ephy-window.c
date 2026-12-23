@@ -4302,6 +4302,10 @@ notify_overview_open_cb (EphyWindow *window)
   }
 
   _ephy_window_set_default_actions_sensitive (window, SENS_FLAG_IS_OVERVIEW, overview_open);
+
+  /* The sensitivity flags above know nothing about the history of the page */
+  if (!overview_open && window->active_embed)
+    _ephy_window_set_navigation_flags (window, ephy_web_view_get_navigation_flags (ephy_embed_get_web_view (window->active_embed)));
 }
 
 static const char *disabled_win_actions_for_sidebar[] = {
@@ -4376,6 +4380,10 @@ show_sidebar_cb (EphyWindow *window)
   _ephy_window_set_default_actions_sensitive (window,
                                               SENS_FLAG_IS_SIDEBAR,
                                               shown);
+
+  /* The sensitivity flags above know nothing about the history of the page */
+  if (!shown && window->active_embed)
+    _ephy_window_set_navigation_flags (window, ephy_web_view_get_navigation_flags (ephy_embed_get_web_view (window->active_embed)));
 }
 
 static AdwTabPage *
@@ -5462,12 +5470,7 @@ ephy_window_toggle_bookmarks (EphyWindow *self)
     ephy_bookmarks_dialog_set_is_editing (EPHY_BOOKMARKS_DIALOG (self->bookmarks_dialog), FALSE);
     ephy_bookmarks_dialog_focus (EPHY_BOOKMARKS_DIALOG (self->bookmarks_dialog));
   } else {
-    EphyWebView *web_view = ephy_embed_get_web_view (self->active_embed);
-
     ephy_bookmarks_dialog_clear_search (EPHY_BOOKMARKS_DIALOG (self->bookmarks_dialog));
-
-    /* Set the navigation flags so the buttons don't become sensitive when exiting. */
-    _ephy_window_set_navigation_flags (self, ephy_web_view_get_navigation_flags (web_view));
   }
 }
 
