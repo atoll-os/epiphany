@@ -66,6 +66,7 @@
 #include "ephy-settings.h"
 #include "ephy-shell.h"
 #include "ephy-site-menu-button.h"
+#include "ephy-tab-swipe.h"
 #include "ephy-title-box.h"
 #include "ephy-title-widget.h"
 #include "ephy-type-builtins.h"
@@ -182,6 +183,7 @@ struct _EphyWindow {
   GtkWidget *toast_overlay;
   GtkWidget *switch_to_tab;
   AdwToast *switch_toast;
+  EphyTabSwipe *tab_swipe;
   GtkWidget *overview_toast_overlay;
   AdwToast *tab_closed_toast;
   AdwToast *download_start_toast;
@@ -543,6 +545,8 @@ ephy_window_set_adaptive_mode (EphyWindow       *window,
     ephy_embed_set_find_toolbar_at_bottom (EPHY_EMBED (ephy_tab_view_get_nth_page (window->tab_view, i)),
                                            adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW);
   }
+
+  ephy_tab_swipe_set_enabled (window->tab_swipe, adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW);
 
   if (adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW) {
     g_object_ref (window->header_bar);
@@ -4736,7 +4740,8 @@ ephy_window_constructed (GObject *object)
 
   window->overview_toast_overlay = adw_toast_overlay_new ();
   gtk_widget_add_css_class (window->overview_toast_overlay, "overview-toasts");
-  adw_toast_overlay_set_child (ADW_TOAST_OVERLAY (window->overview_toast_overlay), window->overview);
+  window->tab_swipe = ephy_tab_swipe_new (ADW_TAB_OVERVIEW (window->overview));
+  adw_toast_overlay_set_child (ADW_TOAST_OVERLAY (window->overview_toast_overlay), GTK_WIDGET (window->tab_swipe));
   adw_overlay_split_view_set_content (ADW_OVERLAY_SPLIT_VIEW (window->overlay_split_view), window->overview_toast_overlay);
   adw_overlay_split_view_set_sidebar (ADW_OVERLAY_SPLIT_VIEW (window->overlay_split_view), window->bookmarks_dialog);
   g_signal_connect_object (window->overlay_split_view, "notify::show-sidebar",
