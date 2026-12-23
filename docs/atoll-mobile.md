@@ -19,6 +19,7 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | see what the search suggests | each line ends in "— DuckDuckGo Search Suggestion", not translated, and is cut off; the text gets into the address with it |
 | search in the page | the bar is at the top |
 | look at the history | the dialog is 374 px wide and cut off |
+| reload the page | only the button; a pull at the top does nothing |
 | see whether I can go back | the button is wrong after the bookmarks or the tab overview |
 
 ## What changes in a narrow window
@@ -33,6 +34,7 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | Entries that cannot be used now are left out of the sheets | - |
 | Swipe a tab in the overview to the side to close it. A finger that rests on it first moves it to another place | the button on the tab, Ctrl+W |
 | "Tab closed" with Undo in the overview | "Reopen Closed Tab" in the menu, Ctrl+Shift+T |
+| Pull the page down at its top to reload it. Needs a build with Priel (option `priel`) | the button in the address, Ctrl+R |
 | The history fits; the button that clears it has only its icon | - |
 
 For wide windows too: Back and Forward are right after the bookmarks or the tab overview were closed, and a suggestion is only what is
@@ -40,9 +42,20 @@ searched for; the icon tells it from a page.
 
 The sheets fit at 150 % text size, and the swipe is mirrored for languages that are written from right to left.
 
-## Left out for now
+## When a pull reloads
 
-Planned next: pull to refresh (Priel, behind the option `priel`).
+A script in a world of its own, out of reach of the page, says for each touch whether it may pull. Without its yes
+nothing is reloaded, so a page without JavaScript is not reloaded by a pull either. It says no
+
+- when the page was not at its top when the finger came down, or got there less than 0.3 s before: a flick to the top
+  does not reload;
+- on something that scrolls by itself, on a canvas, in a frame and in full screen;
+- where the page sets `touch-action` without vertical panning, or `overscroll-behavior` to `contain` or `none`;
+- when the page handled the touch itself (`preventDefault`);
+- with a second finger, or when the page is zoomed in.
+
+A drag that goes sideways first is never a pull. The page keeps its size while it is pulled. If a form was filled in, Web
+asks as it does for the button.
 
 ## Known limits
 
@@ -51,6 +64,10 @@ Planned next: pull to refresh (Priel, behind the option `priel`).
 - "Copy Image" is not in the sheet: WebKit does it from its own menu only, and reading the picture in the browser's
   own process instead would put it at risk. Save the picture, or use a mouse.
 - A long press on text or in a field shows WebKit's menu at the finger as before.
+- A very fast pull, more than 8 px before the page was told about the first move, takes the touch from the page
+  before it could answer. It springs back and does not reload, unless the page already let a drag on the same place
+  through.
+- An app that scrolls in one inner element, and a page with `overscroll-behavior`, can only be reloaded with the button.
 - While swiping to another tab only the address moves, not the page.
 - The address looks pressed while it is swiped.
 - The buttons in the address are 34 px high, the ones below it 48 px.
