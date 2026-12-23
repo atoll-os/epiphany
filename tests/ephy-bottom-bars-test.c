@@ -257,6 +257,40 @@ test_swipe_closed_tab (Fixture       *fixture,
   g_assert_nonnull (adw_tab_view_get_selected_page (fixture->tab_view));
 }
 
+static void
+test_typing (Fixture       *fixture,
+             gconstpointer  data)
+{
+  int collapsed;
+
+  /* In the address: only the buttons go away, and it keeps the focus */
+  gtk_widget_grab_focus (fixture->header);
+  ephy_bottom_bars_set_typing (fixture->bars, TRUE, TRUE);
+  iterate (500);
+  g_assert_cmpint (get_height (fixture), ==, BARS_HEIGHT / 2);
+  g_assert_true (gtk_widget_is_focus (GTK_WIDGET (gtk_editable_get_delegate (GTK_EDITABLE (fixture->header)))));
+
+  /* In the page, also one that is too short to scroll */
+  ephy_bottom_bars_set_can_hide (fixture->bars, FALSE);
+  ephy_bottom_bars_set_typing (fixture->bars, TRUE, FALSE);
+  iterate (500);
+  collapsed = get_height (fixture);
+  g_assert_cmpint (collapsed, >, 0);
+  g_assert_cmpint (collapsed, <, BARS_HEIGHT / 2);
+  ephy_bottom_bars_set_can_hide (fixture->bars, FALSE);
+  iterate (500);
+  g_assert_cmpint (get_height (fixture), ==, collapsed);
+
+  /* The address can be had back, still without the buttons */
+  ephy_bottom_bars_reveal (fixture->bars);
+  iterate (500);
+  g_assert_cmpint (get_height (fixture), ==, BARS_HEIGHT / 2);
+
+  ephy_bottom_bars_set_typing (fixture->bars, FALSE, FALSE);
+  iterate (500);
+  g_assert_cmpint (get_height (fixture), ==, BARS_HEIGHT);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -272,6 +306,7 @@ main (int   argc,
   g_test_add ("/src/ephy-bottom-bars/tab-change-reveals", Fixture, ltr, set_up, test_tab_change_reveals, tear_down);
   g_test_add ("/src/ephy-bottom-bars/address", Fixture, ltr, set_up, test_address, tear_down);
   g_test_add ("/src/ephy-bottom-bars/reveal-keeps-focus", Fixture, ltr, set_up, test_reveal_keeps_focus, tear_down);
+  g_test_add ("/src/ephy-bottom-bars/typing", Fixture, ltr, set_up, test_typing, tear_down);
   g_test_add ("/src/ephy-bottom-bars/swipe", Fixture, ltr, set_up, test_swipe, tear_down);
   g_test_add ("/src/ephy-bottom-bars/swipe-rtl", Fixture, rtl, set_up, test_swipe, tear_down);
   g_test_add ("/src/ephy-bottom-bars/swipe-closed-tab", Fixture, ltr, set_up, test_swipe_closed_tab, tear_down);

@@ -51,6 +51,7 @@ libephymain_sources = [
   'ephy-shell.c',
   'ephy-site-menu-button.c',
   'ephy-suggestion-model.c',
+  'ephy-screen-keyboard.c',
   'ephy-tab-swipe.c',
   'ephy-tab-view.c',
   'ephy-title-box.c',
