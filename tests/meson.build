@@ -199,6 +199,16 @@ if get_option('unit_tests').enabled()
        env: envs
   )
 
+  tab_swipe_test = executable('test-ephy-tab-swipe',
+    'ephy-tab-swipe-test.c',
+    dependencies: ephymain_dep,
+    c_args: test_cargs,
+  )
+  test('Tab swipe test',
+       tab_swipe_test,
+       env: envs
+  )
+
   uri_helpers_test = executable('test-ephy-uri-helpers',
     'ephy-uri-helpers-test.c',
     dependencies: ephymain_dep,

@@ -13,6 +13,7 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | go to the next tab | by way of the overview |
 | open the menu | a popover cut off at the right, rows of 32 px with keyboard shortcuts |
 | find something in the menu | there are two, one behind the address |
+| close a tab | a small button; a swipe takes the tab to another place in the grid |
 | take back closing a tab | only in the menu |
 | do something with a link or a picture | a small menu at the finger, with what is for the page mixed in |
 | see what the search suggests | each line ends in "— DuckDuckGo Search Suggestion", not translated, and is cut off; the text gets into the address with it |
@@ -30,6 +31,7 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | A long press on a link or a picture opens a sheet, with the address above | the menu of a mouse stays at the pointer |
 | The search in the page is at the bottom, above the address | - |
 | Entries that cannot be used now are left out of the sheets | - |
+| Swipe a tab in the overview to the side to close it. A finger that rests on it first moves it to another place | the button on the tab, Ctrl+W |
 | "Tab closed" with Undo in the overview | "Reopen Closed Tab" in the menu, Ctrl+Shift+T |
 | The history fits; the button that clears it has only its icon | - |
 
@@ -40,8 +42,7 @@ The sheets fit at 150 % text size, and the swipe is mirrored for languages that 
 
 ## Left out for now
 
-Planned next: closing a tab with a swipe in the overview, pull to refresh (Priel, behind the option `priel`), and the
-title of the bookmarks.
+Planned next: pull to refresh (Priel, behind the option `priel`).
 
 ## Known limits
 
@@ -53,4 +54,6 @@ title of the bookmarks.
 - While swiping to another tab only the address moves, not the page.
 - The address looks pressed while it is swiped.
 - The buttons in the address are 34 px high, the ones below it 48 px.
+- The overview of libadwaita has no gesture to close a tab, so its thumbnails are found by their CSS name. If a later
+  version changes that, the swipe does nothing and the button is still there.
 - Held sideways, a phone is 780 px wide and gets the layout for wide windows.
