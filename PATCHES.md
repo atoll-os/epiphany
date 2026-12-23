@@ -29,6 +29,7 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | about: Show the overview in two columns when narrow | Atoll | carried |
 | about: Fit the list of web apps in narrow windows | Atoll | carried |
 | window: Tell when a web app was installed | Atoll | carried |
+| tests: Leave the web view test beside its neighbour | Atoll | carried, belongs to the web app message |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
