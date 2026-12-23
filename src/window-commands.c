@@ -2052,8 +2052,13 @@ save_as_application_proceed (EphyApplicationDialogData *data)
 
   send_web_app_install_notification (data, error);
 
-  if (success)
+  if (success) {
     ephy_focus_desktop_app (data->app_id);
+
+    /* It may have been closed while the portal asked */
+    if (gtk_widget_get_visible (GTK_WIDGET (data->window)))
+      ephy_window_show_web_app_toast (data->window, data->app_id, data->chosen_name);
+  }
 
   ephy_application_dialog_data_free (data);
 }

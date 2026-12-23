@@ -3421,6 +3421,11 @@ msgctxt "shortcuts dialog"
 msgid "Install Site as Web App"
 msgstr "Seite als Web-Anwendung installieren"
 
+#. Translators: %s is the name of a web app. Short, it has to fit on a phone beside a button.
+#, c-format
+msgid "“%s” is ready"
+msgstr "»%s« ist bereit"
+
 #: src/ephy-window.c:4952
 msgid "Page URL copied"
 msgstr "Seitenadresse kopiert"
