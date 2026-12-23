@@ -1,0 +1,25 @@
+# Atoll's patches to GNOME Web
+
+`atoll-51` is upstream's [epiphany](https://gitlab.gnome.org/GNOME/epiphany) tag `51.3` (the version in Debian sid)
+plus the commits below, rebased onto every upstream tag. WebKitGTK is Debian's, without changes. Every commit is written
+so that it could go upstream; offering one there is done by hand, not by an agent.
+
+| Commit | From | State |
+| --- | --- | --- |
+| window: Keep Back and Forward right after overlays | Atoll | carried, a plain bug fix |
+| history-dialog: Fit in 360 px | Atoll | carried, a plain bug fix |
+| Show the menus as a sheet in narrow windows | Atoll | carried |
+| Move the bars with the finger in narrow windows | Atoll | carried |
+| window: Offer to undo closing a tab in the overview | Atoll | carried |
+| Update German translation | Atoll | carried |
+| docs: Describe Atoll's changes | Atoll | stays here |
+
+What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
+
+## Tests
+
+`meson test` covers the new code: `test-ephy-bottom-bars` (hiding and coming back, the site on the thin line also for
+hostile addresses, the focus of the address, the swipe in both writing directions, a tab that is closed during a
+swipe) and `test-ephy-menu-sheet` (rows, states, submenus, activation). They call the widgets directly; touches are
+not part of them. "File helpers test" fails when it runs as root, with and without these commits: root can delete what
+the test expects to be protected.
