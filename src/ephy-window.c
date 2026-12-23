@@ -4289,12 +4289,23 @@ download_added_cb (EphyWindow *window)
 }
 
 static void
-download_completed_cb (EphyDownload *download,
-                       gpointer      user_data)
+open_download_cb (EphyDownload *download)
+{
+  ephy_download_do_download_action (download, EPHY_DOWNLOAD_ACTION_OPEN);
+}
+
+static void
+download_completed_cb (EphyDownloadsManager *manager,
+                       EphyDownload         *download,
+                       gpointer              user_data)
 {
   EphyShell *shell = ephy_shell_get_default ();
   EphyWindow *window;
   AdwToast *toast = adw_toast_new (_("Download finished"));
+
+  adw_toast_set_button_label (toast, _("_Open"));
+  g_signal_connect_object (toast, "button-clicked",
+                           G_CALLBACK (open_download_cb), download, G_CONNECT_SWAPPED);
 
   window = EPHY_WINDOW (gtk_application_get_active_window (GTK_APPLICATION (shell)));
   if (window->download_start_toast)
