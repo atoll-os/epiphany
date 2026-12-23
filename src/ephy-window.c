@@ -39,6 +39,7 @@
 #include "ephy-action-helper.h"
 #include "ephy-bookmarks-dialog.h"
 #include "ephy-bookmarks-manager.h"
+#include "ephy-bottom-bars.h"
 #include "ephy-debug.h"
 #include "ephy-desktop-utils.h"
 #include "ephy-embed-container.h"
@@ -160,7 +161,7 @@ struct _EphyWindow {
   GHashTable *action_labels;
   EphyTabView *tab_view;
   AdwTabBar *tab_bar;
-  GtkWidget *action_bar_revealer;
+  EphyBottomBars *bottom_bars;
   GtkWidget *action_bar;
   GtkWidget *overlay_split_view;
   GtkWidget *bottom_sheet;
@@ -183,7 +184,6 @@ struct _EphyWindow {
   AdwToast *switch_toast;
   AdwToast *download_start_toast;
   GtkWidget *header_bin_top;
-  GtkWidget *header_bin_bottom;
   GCancellable *cancellable;
 
   GListModel *search_engine_model;
@@ -540,18 +540,18 @@ ephy_window_set_adaptive_mode (EphyWindow       *window,
   if (adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW) {
     g_object_ref (window->header_bar);
     adw_bin_set_child (ADW_BIN (window->header_bin_top), NULL);
-    adw_bin_set_child (ADW_BIN (window->header_bin_bottom), window->header_bar);
+    ephy_bottom_bars_set_header (window->bottom_bars, window->header_bar);
     g_object_unref (window->header_bar);
     gtk_widget_add_css_class (GTK_WIDGET (window), "narrow");
-    gtk_revealer_set_reveal_child (GTK_REVEALER (window->action_bar_revealer), TRUE);
-    gtk_widget_set_visible (window->action_bar_revealer, TRUE);
+    gtk_widget_set_visible (GTK_WIDGET (window->bottom_bars), TRUE);
+    ephy_bottom_bars_reveal (window->bottom_bars);
   } else {
     g_object_ref (window->header_bar);
-    adw_bin_set_child (ADW_BIN (window->header_bin_bottom), NULL);
+    ephy_bottom_bars_set_header (window->bottom_bars, NULL);
     adw_bin_set_child (ADW_BIN (window->header_bin_top), window->header_bar);
     g_object_unref (window->header_bar);
     gtk_widget_remove_css_class (GTK_WIDGET (window), "narrow");
-    gtk_widget_set_visible (window->action_bar_revealer, FALSE);
+    gtk_widget_set_visible (GTK_WIDGET (window->bottom_bars), FALSE);
   }
 }
 
@@ -1153,6 +1153,8 @@ sync_tab_address (EphyWebView *view,
 
   address = ephy_web_view_get_display_address (view);
   typed_address = ephy_web_view_get_typed_address (view);
+  ephy_bottom_bars_set_address (window->bottom_bars, address);
+  ephy_bottom_bars_reveal (window->bottom_bars);
   is_internal_page = g_str_has_prefix (address, "about:") || g_str_has_prefix (address, "ephy-about:");
 
   _ephy_window_set_default_actions_sensitive (window,
@@ -4405,25 +4407,6 @@ insert_action_group (const char   *prefix,
   gtk_widget_insert_action_group (widget, prefix, group);
 }
 
-static gboolean
-scroll_cb (EphyWindow *self,
-           double      dx,
-           double      dy)
-{
-  gtk_revealer_set_reveal_child (GTK_REVEALER (self->action_bar_revealer), dy < 0);
-
-  return FALSE;
-}
-
-static void
-pan_cb (EphyWindow      *self,
-        GtkPanDirection  direction,
-        gdouble          offset,
-        gpointer         user_data)
-{
-  gtk_revealer_set_reveal_child (GTK_REVEALER (self->action_bar_revealer), direction == GTK_PAN_DIRECTION_DOWN);
-}
-
 static void
 shortcuts_action_cb (EphyWindow *window)
 {
@@ -4456,8 +4439,6 @@ ephy_window_constructed (GObject *object)
   AdwBreakpoint *breakpoint;
   EphyDownloadsManager *downloads_manager;
   g_autoptr (GtkBuilder) builder = NULL;
-  GtkEventController *scroll_controller;
-  GtkGesture *pan_gesture;
 
 #if 0
   /* Disabled due to https://gitlab.gnome.org/GNOME/epiphany/-/issues/1915 */
@@ -4540,11 +4521,6 @@ ephy_window_constructed (GObject *object)
   window->overview = adw_tab_overview_new ();
   window->fullscreen_box = ephy_fullscreen_box_new ();
 
-  pan_gesture = gtk_gesture_pan_new (GTK_ORIENTATION_VERTICAL);
-  gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (pan_gesture), GTK_PHASE_CAPTURE);
-  g_signal_connect_object (pan_gesture, "pan", G_CALLBACK (pan_cb), window, G_CONNECT_SWAPPED);
-  gtk_widget_add_controller (GTK_WIDGET (window), GTK_EVENT_CONTROLLER (pan_gesture));
-
   builder = gtk_builder_new_from_resource ("/org/gnome/epiphany/gtk/tab-overview-menu.ui");
 
   adw_tab_overview_set_enable_new_tab (ADW_TAB_OVERVIEW (window->overview), TRUE);
@@ -4570,29 +4546,21 @@ ephy_window_constructed (GObject *object)
   /* Setup the toolbar. */
   window->header_bar = setup_header_bar (window);
   window->location_controller = setup_location_controller (window, EPHY_HEADER_BAR (window->header_bar));
-  window->action_bar_revealer = gtk_revealer_new ();
-  gtk_widget_set_visible (window->action_bar_revealer, FALSE);
   window->action_bar = GTK_WIDGET (ephy_action_bar_new (window));
-  gtk_revealer_set_child (GTK_REVEALER (window->action_bar_revealer), window->action_bar);
-  gtk_revealer_set_reveal_child (GTK_REVEALER (window->action_bar_revealer), FALSE);
+  window->bottom_bars = ephy_bottom_bars_new ();
+  gtk_widget_set_visible (GTK_WIDGET (window->bottom_bars), FALSE);
+  ephy_bottom_bars_set_action_bar (window->bottom_bars, window->action_bar);
+  ephy_bottom_bars_set_tab_view (window->bottom_bars, ephy_tab_view_get_tab_view (window->tab_view));
   window->toast_overlay = adw_toast_overlay_new ();
   adw_toast_overlay_set_child (ADW_TOAST_OVERLAY (window->toast_overlay), GTK_WIDGET (window->tab_view));
-
-  /* Add scroll container to hide action bar during scrolling */
-  scroll_controller = gtk_event_controller_scroll_new (GTK_EVENT_CONTROLLER_SCROLL_VERTICAL);
-  gtk_event_controller_set_propagation_phase (scroll_controller, GTK_PHASE_CAPTURE);
-  g_signal_connect_object (scroll_controller, "scroll", G_CALLBACK (scroll_cb), window, G_CONNECT_SWAPPED);
-  gtk_widget_add_controller (GTK_WIDGET (window->tab_view), scroll_controller);
 
   ephy_fullscreen_box_set_content (window->fullscreen_box, GTK_WIDGET (window->toast_overlay));
   window->header_bin_top = adw_bin_new ();
   adw_bin_set_child (ADW_BIN (window->header_bin_top), window->header_bar);
   ephy_fullscreen_box_add_top_bar (window->fullscreen_box, GTK_WIDGET (window->header_bin_top));
-  window->header_bin_bottom = adw_bin_new ();
-  ephy_fullscreen_box_add_bottom_bar (window->fullscreen_box, GTK_WIDGET (window->header_bin_bottom));
 
   ephy_fullscreen_box_add_top_bar (window->fullscreen_box, GTK_WIDGET (window->tab_bar));
-  ephy_fullscreen_box_add_bottom_bar (window->fullscreen_box, window->action_bar_revealer);
+  ephy_fullscreen_box_add_bottom_bar (window->fullscreen_box, GTK_WIDGET (window->bottom_bars));
 
   adw_tab_overview_set_child (ADW_TAB_OVERVIEW (window->overview),
                               GTK_WIDGET (window->fullscreen_box));
@@ -4891,6 +4859,8 @@ ephy_window_focus_location_entry (EphyWindow *window)
   if (!(window->chrome & EPHY_WINDOW_CHROME_LOCATION))
     return;
 
+  ephy_bottom_bars_reveal (window->bottom_bars);
+
   title_widget = ephy_header_bar_get_title_widget (EPHY_HEADER_BAR (window->header_bar));
 
   if (EPHY_IS_LOCATION_ENTRY (title_widget))
@@ -4920,6 +4890,8 @@ ephy_window_location_search (EphyWindow *window)
     search_engine = ephy_search_engine_manager_get_incognito_engine (search_engine_manager);
   else
     search_engine = ephy_search_engine_manager_get_default_engine (search_engine_manager);
+
+  ephy_bottom_bars_reveal (window->bottom_bars);
 
   title_widget = ephy_header_bar_get_title_widget (EPHY_HEADER_BAR (window->header_bar));
 

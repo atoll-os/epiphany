@@ -24,6 +24,7 @@ libephymain_sources = [
   'ephy-action-bar-end.c',
   'ephy-action-bar-start.c',
   'ephy-action-helper.c',
+  'ephy-bottom-bars.c',
   'ephy-certificate-dialog.c',
   'ephy-desktop-utils.c',
   'ephy-downloads-paintable.c',

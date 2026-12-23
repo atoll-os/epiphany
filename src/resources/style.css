@@ -8,6 +8,10 @@
 }
 
 /* incognito mode */
+.incognito-mode bottombars {
+  --headerbar-bg-color: #eaf2fc;
+}
+
 .incognito-mode .top-bar.raised,
 .incognito-mode .bottom-bar.raised {
   background-color: #eaf2fc;
@@ -20,6 +24,10 @@
 
 @media (prefers-color-scheme: dark) {
   /* dark style */
+  .incognito-mode bottombars {
+    --headerbar-bg-color: #252f49;
+  }
+
   .incognito-mode .top-bar.raised,
   .incognito-mode .bottom-bar.raised {
     background-color: #252f49;
@@ -94,8 +102,54 @@ tabbar .end-action > revealer > menubutton:dir(rtl) {
   margin: 0;
 }
 
-.narrow .location-entry {
+/* the bars at the bottom of a narrow window */
+bottombars,
+bottombars > .background-bar {
+  background-color: var(--headerbar-bg-color);
+}
+
+bottombars > .background-bar {
+  box-shadow: 0 -1px var(--headerbar-shade-color);
+}
+
+bottombars headerbar {
+  background: none;
+  box-shadow: none;
+  min-height: 0;
+}
+
+bottombars headerbar .entry-icon,
+bottombars headerbar entry {
+  min-height: 34px;
+}
+
+bottombars headerbar .entry-icon.start,
+bottombars headerbar button.entry-icon:not(.text-button) {
+  min-width: 44px;
+}
+
+bottombars .toolbar {
+  padding: 0 6px 4px;
+}
+
+bottombars .toolbar button {
+  min-height: 48px;
+}
+
+bottombars .neighbor {
+  margin: 6px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background-color: alpha(currentColor, .1);
+}
+
+bottombars > button.collapsed {
+  min-height: 24px;
+  padding: 0 12px;
+  border-radius: 0;
+  background: none;
   font-size: small;
+  font-weight: normal;
 }
 
 .entry-icon,

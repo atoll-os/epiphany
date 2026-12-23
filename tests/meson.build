@@ -52,6 +52,16 @@ if get_option('unit_tests').enabled()
        env: envs
   )
 
+  bottom_bars_test = executable('test-ephy-bottom-bars',
+    'ephy-bottom-bars-test.c',
+    dependencies: ephymain_dep,
+    c_args: test_cargs,
+  )
+  test('Bottom bars test',
+       bottom_bars_test,
+       env: envs
+  )
+
   encodings_test = executable('test-ephy-encodings',
     'ephy-encodings-test.c',
     dependencies: ephymain_dep,
