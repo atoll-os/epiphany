@@ -39,6 +39,8 @@ typedef enum {
 
 EphyWebView*     ephy_embed_get_web_view                  (EphyEmbed  *embed);
 EphyFindToolbar* ephy_embed_get_find_toolbar              (EphyEmbed  *embed);
+void             ephy_embed_set_find_toolbar_at_bottom    (EphyEmbed  *embed,
+                                                            gboolean    at_bottom);
 void             ephy_embed_add_top_widget                (EphyEmbed                *embed,
                                                            GtkWidget                *widget,
                                                            EphyEmbedTopWidgetPolicy  policy);

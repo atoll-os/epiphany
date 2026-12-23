@@ -869,6 +869,23 @@ ephy_embed_get_web_view (EphyEmbed *embed)
 }
 
 /**
+ * ephy_embed_set_find_toolbar_at_bottom:
+ * @embed: an #EphyEmbed
+ * @at_bottom: whether to show the find toolbar below the page
+ *
+ * On a phone the bottom is what the thumb reaches.
+ */
+void
+ephy_embed_set_find_toolbar_at_bottom (EphyEmbed *embed,
+                                       gboolean   at_bottom)
+{
+  g_assert (EPHY_IS_EMBED (embed));
+
+  gtk_box_reorder_child_after (GTK_BOX (embed), GTK_WIDGET (embed->find_toolbar),
+                               at_bottom ? embed->overlay : NULL);
+}
+
+/**
  * ephy_embed_get_find_toolbar:
  * @embed: and #EphyEmbed
  *
