@@ -539,6 +539,11 @@ ephy_window_set_adaptive_mode (EphyWindow       *window,
 
   sync_chromes_visibility (window);
 
+  for (int i = 0; window->tab_view && i < ephy_tab_view_get_n_pages (window->tab_view); i++) {
+    ephy_embed_set_find_toolbar_at_bottom (EPHY_EMBED (ephy_tab_view_get_nth_page (window->tab_view, i)),
+                                           adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW);
+  }
+
   if (adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW) {
     g_object_ref (window->header_bar);
     adw_bin_set_child (ADW_BIN (window->header_bin_top), NULL);
@@ -1582,6 +1587,78 @@ parse_context_menu_user_data (WebKitContextMenu  *context_menu,
   }
 }
 
+static void
+context_sheet_closed_cb (AdwDialog  *sheet,
+                         EphyWindow *window)
+{
+  if (window->closing)
+    return;
+
+  context_menu_dismissed_cb (g_object_get_data (G_OBJECT (sheet), "ephy-web-view"), window);
+}
+
+/* Shows what the menu has for the link or the image, without what is for the page:
+ * that is in the main menu. WebKit's own items work in its own menu only. */
+static void
+show_context_sheet (EphyWindow          *window,
+                    WebKitWebView       *web_view,
+                    WebKitContextMenu   *context_menu,
+                    WebKitHitTestResult *hit_test_result)
+{
+  const char *page_actions[] = { "save-as", "screenshot", "page-source", NULL };
+  gboolean is_link = webkit_hit_test_result_context_is_link (hit_test_result);
+  EphyMenuSheet *sheet = ephy_menu_sheet_new ();
+  g_autoptr (GSimpleActionGroup) actions = g_simple_action_group_new ();
+  g_autoptr (GMenu) menu = g_menu_new ();
+  g_autoptr (GMenu) section = g_menu_new ();
+  g_autofree char *address = NULL;
+
+  for (GList *l = webkit_context_menu_get_items (context_menu); l; l = l->next) {
+    WebKitContextMenuItem *item = l->data;
+    GAction *action = webkit_context_menu_item_get_gaction (item);
+    g_autoptr (GMenuItem) menu_item = NULL;
+    g_autofree char *name = NULL;
+
+    if (webkit_context_menu_item_is_separator (item)) {
+      g_menu_append_section (menu, NULL, G_MENU_MODEL (section));
+      g_object_unref (section);
+      section = g_menu_new ();
+      continue;
+    }
+
+    if (!action || webkit_context_menu_item_get_stock_action (item) != WEBKIT_CONTEXT_MENU_ACTION_CUSTOM ||
+        g_strv_contains (page_actions, g_action_get_name (action)))
+      continue;
+
+    g_action_map_add_action (G_ACTION_MAP (actions), action);
+    name = g_strconcat ("context.", g_action_get_name (action), NULL);
+    menu_item = g_menu_item_new (webkit_context_menu_item_get_title (item), NULL);
+    g_menu_item_set_action_and_target_value (menu_item, name, webkit_context_menu_item_get_gaction_target (item));
+    g_menu_append_item (section, menu_item);
+  }
+  g_menu_append_section (menu, NULL, G_MENU_MODEL (section));
+
+  address = ephy_uri_decode (is_link ? webkit_hit_test_result_get_link_uri (hit_test_result)
+                                     : webkit_hit_test_result_get_image_uri (hit_test_result));
+  ephy_menu_sheet_set_subject (sheet, is_link ? _("Link") : _("Image"), address);
+  ephy_menu_sheet_add_action_group (sheet, "context", G_ACTION_GROUP (actions));
+  ephy_menu_sheet_append_menu (sheet, G_MENU_MODEL (menu), NULL);
+
+  g_object_set_data_full (G_OBJECT (sheet), "ephy-web-view", g_object_ref (web_view), g_object_unref);
+  g_signal_connect_object (sheet, "closed", G_CALLBACK (context_sheet_closed_cb), window, G_CONNECT_DEFAULT);
+  adw_dialog_present (ADW_DIALOG (sheet), GTK_WIDGET (window));
+}
+
+/* A long press. A click of a mouse keeps the menu at the pointer. */
+static gboolean
+is_from_mouse (GdkEvent *event)
+{
+  GdkDevice *device = event ? gdk_event_get_device (event) : NULL;
+
+  return device && gdk_event_get_event_type (event) == GDK_BUTTON_PRESS &&
+         gdk_device_get_source (device) != GDK_SOURCE_TOUCHSCREEN;
+}
+
 static gboolean
 populate_context_menu (WebKitWebView       *web_view,
                        WebKitContextMenu   *context_menu,
@@ -1937,6 +2014,13 @@ populate_context_menu (WebKitWebView       *web_view,
   ephy_web_extension_manager_append_context_menu (extension_manager, web_view,
                                                   context_menu, hit_test_result, state,
                                                   is_downloadable_audio, is_downloadable_video);
+
+  if (window->adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW && !is_from_mouse (event) && !is_media &&
+      !webkit_hit_test_result_context_is_editable (hit_test_result) &&
+      (webkit_hit_test_result_context_is_link (hit_test_result) || is_image)) {
+    show_context_sheet (window, web_view, context_menu, hit_test_result);
+    return GDK_EVENT_STOP;
+  }
 
   return GDK_EVENT_PROPAGATE;
 }
@@ -3311,6 +3395,8 @@ tab_view_page_attached_cb (AdwTabView *tab_view,
 
   LOG ("page-attached tab view %p embed %p position %d\n", tab_view, embed, position);
 
+  ephy_embed_set_find_toolbar_at_bottom (embed, window->adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW);
+
   g_signal_connect_object (ephy_embed_get_web_view (embed), "download-only-load",
                            G_CALLBACK (download_only_load_cb), window, G_CONNECT_AFTER);
 
@@ -4443,6 +4529,40 @@ insert_action_group (const char   *prefix,
 }
 
 static void
+page_can_scroll_cb (GObject      *source,
+                    GAsyncResult *result,
+                    gpointer      user_data)
+{
+  g_autoptr (EphyWindow) window = user_data;
+  g_autoptr (JSCValue) value = webkit_web_view_evaluate_javascript_finish (WEBKIT_WEB_VIEW (source), result, NULL);
+
+  /* The answer can come after the window was closed: its widgets are gone then */
+  if (window->closing || !window->active_embed ||
+      source != G_OBJECT (ephy_embed_get_web_view (window->active_embed)))
+    return;
+
+  /* No answer, for example without JavaScript: then the bars hide as always */
+  ephy_bottom_bars_set_can_hide (window->bottom_bars,
+                                 !value || !jsc_value_is_boolean (value) || jsc_value_to_boolean (value));
+}
+
+static void
+page_scroll_begin_cb (EphyWindow *window)
+{
+  const char *script = "!document.scrollingElement || "
+                       "document.scrollingElement.scrollHeight > window.innerHeight + 1";
+
+  if (window->closing || !window->active_embed)
+    return;
+
+  webkit_web_view_evaluate_javascript (WEBKIT_WEB_VIEW (ephy_embed_get_web_view (window->active_embed)),
+                                       script, -1,
+                                       ephy_embed_shell_get_guid (ephy_embed_shell_get_default ()),
+                                       NULL, window->cancellable,
+                                       page_can_scroll_cb, g_object_ref (window));
+}
+
+static void
 shortcuts_action_cb (EphyWindow *window)
 {
   AdwDialog *dialog = adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (window));
@@ -4586,6 +4706,8 @@ ephy_window_constructed (GObject *object)
   gtk_widget_set_visible (GTK_WIDGET (window->bottom_bars), FALSE);
   ephy_bottom_bars_set_action_bar (window->bottom_bars, window->action_bar);
   ephy_bottom_bars_set_tab_view (window->bottom_bars, ephy_tab_view_get_tab_view (window->tab_view));
+  g_signal_connect_object (window->bottom_bars, "scroll-begin",
+                           G_CALLBACK (page_scroll_begin_cb), window, G_CONNECT_SWAPPED);
   window->toast_overlay = adw_toast_overlay_new ();
   adw_toast_overlay_set_child (ADW_TOAST_OVERLAY (window->toast_overlay), GTK_WIDGET (window->tab_view));
 

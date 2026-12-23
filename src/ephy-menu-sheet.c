@@ -1,6 +1,6 @@
 /* -*- Mode: C; tab-width: 2; indent-tabs-mode: nil; c-basic-offset: 2 -*- */
 /*
- *  Copyright © 2026 Pascal Garber
+ *  Copyright © 2026 The Atoll authors
  *
  *  This file is part of Epiphany.
  *
@@ -183,7 +183,6 @@ create_action_row (EphyMenuSheet *self,
                    int            index)
 {
   g_autofree char *action = NULL;
-  g_autofree char *hidden_when = NULL;
   g_autoptr (GVariant) target = NULL;
   g_autoptr (GVariant) state = NULL;
   GActionGroup *group;
@@ -195,17 +194,16 @@ create_action_row (EphyMenuSheet *self,
     return NULL;
 
   target = g_menu_model_get_item_attribute_value (menu, index, G_MENU_ATTRIBUTE_TARGET, NULL);
-  g_menu_model_get_item_attribute (menu, index, "hidden-when", "s", &hidden_when);
 
   group = lookup_action (self, action, &name);
   if (group && !g_action_group_query_action (group, name, &enabled, NULL, NULL, NULL, &state))
     enabled = FALSE;
 
-  if (!enabled && g_strcmp0 (hidden_when, "action-disabled") == 0)
+  /* What cannot be done now only makes the way to the rest longer */
+  if (!enabled)
     return NULL;
 
   row = adw_action_row_new ();
-  gtk_widget_set_sensitive (row, enabled);
 
   if (state && g_variant_is_of_type (state, G_VARIANT_TYPE_BOOLEAN) && g_variant_get_boolean (state)) {
     adw_action_row_add_suffix (ADW_ACTION_ROW (row), gtk_image_new_from_icon_name ("object-select-symbolic"));
@@ -326,6 +324,40 @@ ephy_menu_sheet_add_action_group (EphyMenuSheet *self,
                                   GActionGroup  *group)
 {
   g_hash_table_insert (self->action_groups, g_strdup (prefix), g_object_ref (group));
+}
+
+/**
+ * ephy_menu_sheet_set_subject:
+ * @self: an #EphyMenuSheet
+ * @title: what the menu is for, for example "Link"
+ * @address: (nullable): where it leads to
+ *
+ * Shows what the menu is for above its items. Must be called before a menu is
+ * added.
+ */
+void
+ephy_menu_sheet_set_subject (EphyMenuSheet *self,
+                             const char    *title,
+                             const char    *address)
+{
+  GtkWidget *label;
+
+  adw_dialog_set_title (ADW_DIALOG (self), title);
+  adw_navigation_page_set_title (adw_navigation_view_get_visible_page (self->navigation_view), title);
+
+  if (!address)
+    return;
+
+  label = gtk_label_new (address);
+  gtk_label_set_wrap (GTK_LABEL (label), TRUE);
+  gtk_label_set_wrap_mode (GTK_LABEL (label), PANGO_WRAP_WORD_CHAR);
+  gtk_label_set_natural_wrap_mode (GTK_LABEL (label), GTK_NATURAL_WRAP_NONE);
+  gtk_label_set_lines (GTK_LABEL (label), 3);
+  /* The beginning says where the address leads to, so the end can go */
+  gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
+  gtk_label_set_xalign (GTK_LABEL (label), 0);
+  gtk_widget_add_css_class (label, "dimmed");
+  gtk_box_append (GTK_BOX (self->content), label);
 }
 
 /**

@@ -1,6 +1,6 @@
 /* -*- Mode: C; tab-width: 2; indent-tabs-mode: nil; c-basic-offset: 2 -*- */
 /*
- *  Copyright © 2026 Pascal Garber
+ *  Copyright © 2026 The Atoll authors
  *
  *  This file is part of Epiphany.
  *
@@ -104,9 +104,9 @@ test_rows (void)
   g_autoptr (EphyMenuSheet) sheet = create_sheet (GTK_LABEL (zoom_label));
   GtkWidget *widget = adw_dialog_get_child (ADW_DIALOG (sheet));
 
-  g_assert_true (gtk_widget_get_sensitive (find_row (widget, "_Plain")));
-  g_assert_false (gtk_widget_get_sensitive (find_row (widget, "Off")));
-  g_assert_false (gtk_widget_get_sensitive (find_row (widget, "Unknown")));
+  g_assert_nonnull (find_row (widget, "_Plain"));
+  g_assert_null (find_row (widget, "Off"));
+  g_assert_null (find_row (widget, "Unknown"));
   g_assert_null (find_row (widget, "Gone"));
   g_assert_nonnull (find_row (widget, "Zoom"));
   g_assert_nonnull (find_row (widget, "More"));

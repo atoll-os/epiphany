@@ -548,7 +548,6 @@ on_suggestions_downloaded_cb (SoupSession  *session,
   for (guint i = 0; i < suggestions_count; i++) {
     const char *suggestion_term = json_array_get_string_element (suggestions_array, i);
     EphySuggestion *suggestion;
-    g_autofree char *unescaped_title = NULL;
     g_autofree char *escaped_title = NULL;
     g_autofree char *suggestion_address = NULL;
 
@@ -556,20 +555,11 @@ on_suggestions_downloaded_cb (SoupSession  *session,
     if (!suggestion_term)
       continue;
 
-    /* TRANSLATORS: This is when you have search engines with suggestions support
-     * (e.g. DuckDuckGo when added from the "search" button in the location entry,
-     * as an OpenSearch engine): typing any text in the location entry will ask
-     * the search engine for suggestions, while showing the suggestions more
-     * nicely with this string. The first %s is the suggestion term coming from
-     * the search engine, and the second one is the name of the search engine
-     * from which the suggestions are coming.
-     */
-    unescaped_title = g_strdup_printf ("%s — %s Search Suggestion",
-                                       suggestion_term,
-                                       ephy_search_engine_get_name (engine));
-    escaped_title = g_markup_escape_text (unescaped_title, -1);
+    /* Only the term: it is what gets into the location entry when the suggestion
+     * is selected, and the icon tells a suggestion from a page. */
+    escaped_title = g_markup_escape_text (suggestion_term, -1);
     suggestion_address = ephy_search_engine_build_search_address (engine, suggestion_term);
-    suggestion = ephy_suggestion_new_without_subtitle (escaped_title, unescaped_title, suggestion_address);
+    suggestion = ephy_suggestion_new_without_subtitle (escaped_title, suggestion_term, suggestion_address);
 
     ephy_suggestion_set_icon (suggestion, "ephy-loupe-plus-symbolic");
 

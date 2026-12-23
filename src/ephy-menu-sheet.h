@@ -1,6 +1,6 @@
 /* -*- Mode: C; tab-width: 2; indent-tabs-mode: nil; c-basic-offset: 2 -*- */
 /*
- *  Copyright © 2026 Pascal Garber
+ *  Copyright © 2026 The Atoll authors
  *
  *  This file is part of Epiphany.
  *
@@ -33,6 +33,9 @@ EphyMenuSheet *ephy_menu_sheet_new              (void);
 void           ephy_menu_sheet_add_action_group (EphyMenuSheet *self,
                                                  const char    *prefix,
                                                  GActionGroup  *group);
+void           ephy_menu_sheet_set_subject      (EphyMenuSheet *self,
+                                                 const char    *title,
+                                                 const char    *address);
 void           ephy_menu_sheet_append_menu      (EphyMenuSheet *self,
                                                  GMenuModel    *menu,
                                                  GtkLabel      *zoom_label);
