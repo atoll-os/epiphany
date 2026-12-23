@@ -327,6 +327,40 @@ ephy_menu_sheet_add_action_group (EphyMenuSheet *self,
 }
 
 /**
+ * ephy_menu_sheet_set_subject:
+ * @self: an #EphyMenuSheet
+ * @title: what the menu is for, for example "Link"
+ * @address: (nullable): where it leads to
+ *
+ * Shows what the menu is for above its items. Must be called before a menu is
+ * added.
+ */
+void
+ephy_menu_sheet_set_subject (EphyMenuSheet *self,
+                             const char    *title,
+                             const char    *address)
+{
+  GtkWidget *label;
+
+  adw_dialog_set_title (ADW_DIALOG (self), title);
+  adw_navigation_page_set_title (adw_navigation_view_get_visible_page (self->navigation_view), title);
+
+  if (!address)
+    return;
+
+  label = gtk_label_new (address);
+  gtk_label_set_wrap (GTK_LABEL (label), TRUE);
+  gtk_label_set_wrap_mode (GTK_LABEL (label), PANGO_WRAP_WORD_CHAR);
+  gtk_label_set_natural_wrap_mode (GTK_LABEL (label), GTK_NATURAL_WRAP_NONE);
+  gtk_label_set_lines (GTK_LABEL (label), 3);
+  /* The beginning says where the address leads to, so the end can go */
+  gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
+  gtk_label_set_xalign (GTK_LABEL (label), 0);
+  gtk_widget_add_css_class (label, "dimmed");
+  gtk_box_append (GTK_BOX (self->content), label);
+}
+
+/**
  * ephy_menu_sheet_append_menu:
  * @self: an #EphyMenuSheet
  * @menu: the menu to show, as it is now
