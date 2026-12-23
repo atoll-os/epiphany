@@ -5166,6 +5166,14 @@ msgid "Menu"
 msgstr "Menü"
 
 #: src/ephy-window.c
+msgid "Link"
+msgstr "Link"
+
+#: src/ephy-window.c
+msgid "Image"
+msgstr "Bild"
+
+#: src/ephy-window.c
 msgid "Tab closed"
 msgstr "Tab geschlossen"
 
