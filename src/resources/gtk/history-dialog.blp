@@ -5,8 +5,18 @@ template $EphyHistoryDialog: Adw.Dialog {
   content-width: 640;
   content-height: 580;
   title: _("History");
+  width-request: 340;
+  height-request: 200;
 
-  Adw.ToolbarView {
+  Adw.Breakpoint {
+    condition ("max-width: 450sp")
+
+    setters {
+      clear_content.label: "";
+    }
+  }
+
+  child: Adw.ToolbarView {
     [top]
     Stack header_bars_stack {
       transition-type: crossfade;
@@ -14,13 +24,17 @@ template $EphyHistoryDialog: Adw.Dialog {
       Adw.HeaderBar window_header_bar {
         [start]
         Button clear_button {
-          Adw.ButtonContent {
+          Adw.ButtonContent clear_content {
             label: _("_Clear");
             use-underline: true;
             icon-name: "user-trash-symbolic";
           }
 
           clicked => $on_clear_button_clicked();
+
+          accessibility {
+            label: _("Clear History");
+          }
         }
 
         [end]
@@ -44,6 +58,7 @@ template $EphyHistoryDialog: Adw.Dialog {
 
         [start]
         Button select_all_button {
+          can-shrink: true;
           label: _("Select _All");
           use-underline: true;
           clicked => $on_select_all_button_clicked();
@@ -51,6 +66,7 @@ template $EphyHistoryDialog: Adw.Dialog {
 
         [end]
         Button selection_cancel_button {
+          can-shrink: true;
           use-underline: true;
           label: _("_Cancel");
           clicked => $on_selection_cancel_button_clicked();
@@ -159,7 +175,7 @@ template $EphyHistoryDialog: Adw.Dialog {
         }
       }
     }
-  }
+  };
 
   EventControllerKey {
     key-pressed => $key_pressed_cb() swapped;
