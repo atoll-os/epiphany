@@ -62,6 +62,7 @@
 #include "ephy-prefs.h"
 #include "ephy-reader-handler.h"
 #include "ephy-security-dialog.h"
+#include "ephy-screen-keyboard.h"
 #include "ephy-session.h"
 #include "ephy-settings.h"
 #include "ephy-shell.h"
@@ -188,6 +189,9 @@ struct _EphyWindow {
   AdwToast *tab_closed_toast;
   AdwToast *download_start_toast;
   GtkWidget *header_bin_top;
+  EphyScreenKeyboard *screen_keyboard;
+  guint typing_id;
+
   GCancellable *cancellable;
 
   GListModel *search_engine_model;
@@ -771,6 +775,7 @@ ephy_window_close_request (GtkWindow *window)
 }
 
 #define MAX_SPELL_CHECK_GUESSES 4
+#define TYPING_DELAY 150
 
 static void
 update_link_actions_sensitivity (EphyWindow *window,
@@ -3977,6 +3982,8 @@ ephy_window_dispose (GObject *object)
     g_clear_object (&window->search_engine_model);
 
     g_clear_handle_id (&window->modified_forms_timeout_id, g_source_remove);
+    g_clear_handle_id (&window->typing_id, g_source_remove);
+    g_clear_object (&window->screen_keyboard);
 
     g_clear_weak_pointer (&window->previous_embed);
     g_clear_pointer (&window->action_labels, g_hash_table_unref);
@@ -4107,6 +4114,24 @@ compute_size_cb (EphyWindow      *window,
                                  &window->current_width,
                                  &window->current_height);
   }
+}
+
+static void
+ephy_window_size_allocate (GtkWidget *widget,
+                           int        width,
+                           int        height,
+                           int        baseline)
+{
+  EphyWindow *window = EPHY_WINDOW (widget);
+  GdkSeat *seat = gdk_display_get_default_seat (gtk_widget_get_display (widget));
+
+  GTK_WIDGET_CLASS (ephy_window_parent_class)->size_allocate (widget, width, height, baseline);
+
+  /* Without a touchscreen, somebody has made the window lower */
+  if (window->closing || !seat || !(gdk_seat_get_capabilities (seat) & GDK_SEAT_CAPABILITY_TOUCH))
+    return;
+
+  ephy_screen_keyboard_handle_size (window->screen_keyboard, width, height);
 }
 
 static void
@@ -4570,6 +4595,85 @@ page_scroll_begin_cb (EphyWindow *window)
 }
 
 static void
+page_field_shown_cb (GObject      *source,
+                     GAsyncResult *result,
+                     gpointer      user_data)
+{
+  g_autoptr (EphyWindow) window = user_data;
+  g_autoptr (JSCValue) value = webkit_web_view_evaluate_javascript_finish (WEBKIT_WEB_VIEW (source), result, NULL);
+
+  /* The answer can come after the window was closed: its widgets are gone then */
+  if (window->closing || !window->active_embed ||
+      source != G_OBJECT (ephy_embed_get_web_view (window->active_embed)) ||
+      !ephy_screen_keyboard_get_open (window->screen_keyboard))
+    return;
+
+  /* No answer, for example without JavaScript: the keyboard is open for something */
+  ephy_bottom_bars_set_typing (window->bottom_bars, !value || jsc_value_to_boolean (value), FALSE);
+}
+
+/* The keyboard covers the field that was tapped, or the page has just become so
+ * low that the field is outside of it. WebKit shows it again only with the first
+ * letter. Returns whether there is a field. */
+static const char *show_field_script =
+  "(() => {"
+  "  let element = document.activeElement;"
+  "  while (element?.shadowRoot?.activeElement)"
+  "    element = element.shadowRoot.activeElement;"
+  "  if (!element || element === document.body)"
+  "    return false;"
+  "  if (element.isContentEditable) {"
+  "    const { focusNode } = getSelection ();"
+  "    element = focusNode?.parentElement ?? element;"
+  "  } else if (!['input', 'textarea', 'iframe'].includes (element.localName)) {"
+  "    return false;"
+  "  }"
+  "  element.scrollIntoViewIfNeeded ();"
+  "  return true;"
+  "}) ()";
+
+static void
+update_typing_cb (gpointer user_data)
+{
+  EphyWindow *window = user_data;
+  GtkWidget *focus = gtk_root_get_focus (GTK_ROOT (window));
+  gboolean open = window->adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW &&
+                  ephy_screen_keyboard_get_open (window->screen_keyboard);
+
+  window->typing_id = 0;
+
+  if (open && WEBKIT_IS_WEB_VIEW (focus)) {
+    webkit_web_view_evaluate_javascript (WEBKIT_WEB_VIEW (focus), show_field_script, -1,
+                                         ephy_embed_shell_get_guid (ephy_embed_shell_get_default ()),
+                                         NULL, window->cancellable,
+                                         page_field_shown_cb, g_object_ref (window));
+    return;
+  }
+
+  ephy_bottom_bars_set_typing (window->bottom_bars,
+                               open && GTK_IS_EDITABLE (focus),
+                               focus && gtk_widget_is_ancestor (focus, GTK_WIDGET (window->bottom_bars)));
+}
+
+static void
+queue_update_typing (EphyWindow *window)
+{
+  if (window->closing || !window->screen_keyboard)
+    return;
+
+  /* The keyboard slides in, and the page gets the focus before its field does */
+  g_clear_handle_id (&window->typing_id, g_source_remove);
+  window->typing_id = g_timeout_add_once (TYPING_DELAY, update_typing_cb, window);
+}
+
+static void
+focus_changed_cb (EphyWindow *window)
+{
+  if (!window->closing && ephy_screen_keyboard_get_open (window->screen_keyboard))
+    queue_update_typing (window);
+}
+
+static void
 shortcuts_action_cb (EphyWindow *window)
 {
   AdwDialog *dialog = adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (window));
@@ -4713,6 +4817,10 @@ ephy_window_constructed (GObject *object)
   gtk_widget_set_visible (GTK_WIDGET (window->bottom_bars), FALSE);
   ephy_bottom_bars_set_action_bar (window->bottom_bars, window->action_bar);
   ephy_bottom_bars_set_tab_view (window->bottom_bars, ephy_tab_view_get_tab_view (window->tab_view));
+  window->screen_keyboard = ephy_screen_keyboard_new ();
+  g_signal_connect_object (window->screen_keyboard, "notify::open",
+                           G_CALLBACK (queue_update_typing), window, G_CONNECT_SWAPPED);
+  g_signal_connect (window, "notify::focus-widget", G_CALLBACK (focus_changed_cb), NULL);
   g_signal_connect_object (window->bottom_bars, "scroll-begin",
                            G_CALLBACK (page_scroll_begin_cb), window, G_CONNECT_SWAPPED);
   window->toast_overlay = adw_toast_overlay_new ();
@@ -4859,6 +4967,7 @@ ephy_window_class_init (EphyWindowClass *klass)
   widget_class->show = ephy_window_show;
   widget_class->realize = ephy_window_realize;
   widget_class->unrealize = ephy_window_unrealize;
+  widget_class->size_allocate = ephy_window_size_allocate;
 
   window_class->close_request = ephy_window_close_request;
 

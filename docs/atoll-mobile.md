@@ -20,6 +20,7 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | search in the page | the bar is at the top |
 | look at the history | the dialog is 374 px wide and cut off |
 | reload the page | only the button; a pull at the top does nothing |
+| fill in a field low on the page | the keyboard opens over it, and it comes back only with the first letter; the bars take 118 px of the 490 that are left |
 | see whether I can go back | the button is wrong after the bookmarks or the tab overview |
 
 ## What changes in a narrow window
@@ -35,6 +36,7 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | Swipe a tab in the overview to the side to close it. A finger that rests on it first moves it to another place | the button on the tab, Ctrl+W |
 | "Tab closed" with Undo in the overview | "Reopen Closed Tab" in the menu, Ctrl+Shift+T |
 | Pull the page down at its top to reload it. Needs a build with Priel (option `priel`) | the button in the address, Ctrl+R |
+| With an on-screen keyboard open, the field that was tapped is moved into view and the bars make room: only the line with the host stays, or the address while it is what is typed | tap the line for the address |
 | The history fits; the button that clears it has only its icon | - |
 
 For wide windows too: Back and Forward are right after the bookmarks or the tab overview were closed, and a suggestion is only what is
@@ -57,8 +59,18 @@ nothing is reloaded, so a page without JavaScript is not reloaded by a pull eith
 A drag that goes sideways first is never a pull. The page keeps its size while it is pulled. If a form was filled in, Web
 asks as it does for the button.
 
+## With a keyboard open
+
+No protocol tells a window that an on-screen keyboard is open. Web takes it that one is when the window, on a device
+with a touchscreen, gets lower by more than a quarter and keeps its width. So the shell has to make the window lower;
+where the keyboard only lies on top, nothing changes.
+
+The address stays an ordinary text field. With the purpose "URL" GNOME Shell shows a fixed American layout, and the
+address is also where one searches, with umlauts and spaces.
+
 ## Known limits
 
+- With the keyboard open: in a frame of another site the frame is moved into view, not the field in it.
 - Whether a page scrolls is asked with a line of JavaScript in a world of its own. Where a part of the page scrolls and
   not the page, the bars stay. Where a page runs without JavaScript, they hide even if it is short.
 - "Copy Image" is not in the sheet: WebKit does it from its own menu only, and reading the picture in the browser's

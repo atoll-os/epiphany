@@ -72,6 +72,16 @@ if get_option('unit_tests').enabled()
        env: envs
   )
 
+  screen_keyboard_test = executable('test-ephy-screen-keyboard',
+    'ephy-screen-keyboard-test.c',
+    dependencies: ephymain_dep,
+    c_args: test_cargs,
+  )
+  test('Screen keyboard test',
+       screen_keyboard_test,
+       env: envs
+  )
+
   menu_sheet_test = executable('test-ephy-menu-sheet',
     'ephy-menu-sheet-test.c',
     dependencies: ephymain_dep,

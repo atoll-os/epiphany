@@ -64,6 +64,7 @@ struct _EphyBottomBars {
   double hidden;
   double last_dy;
   gboolean can_hide;
+  gboolean typing;
   AdwAnimation *hide_animation;
 
   double swipe_offset;
@@ -103,11 +104,19 @@ measure_height (GtkWidget *widget,
   return natural;
 }
 
+/* Whoever types needs the room more than the buttons */
+static int
+get_action_bar_height (EphyBottomBars *self,
+                       int             width)
+{
+  return self->typing ? 0 : measure_height (self->action_bar_bin, width);
+}
+
 static int
 get_bars_height (EphyBottomBars *self,
                  int             width)
 {
-  return measure_height (self->header_bin, width) + measure_height (self->action_bar_bin, width);
+  return measure_height (self->header_bin, width) + get_action_bar_height (self, width);
 }
 
 static void
@@ -166,7 +175,7 @@ ephy_bottom_bars_size_allocate (GtkWidget *widget,
 {
   EphyBottomBars *self = EPHY_BOTTOM_BARS (widget);
   int header_height = measure_height (self->header_bin, width);
-  int action_bar_height = measure_height (self->action_bar_bin, width);
+  int action_bar_height = get_action_bar_height (self, width);
   int bars_height = header_height + action_bar_height;
   gboolean show_bars = self->hidden < 1;
   double y = self->hidden > 0 ? height - round ((1 - self->hidden) * bars_height) : 0;
@@ -174,7 +183,7 @@ ephy_bottom_bars_size_allocate (GtkWidget *widget,
   gtk_widget_set_child_visible (self->collapsed_button, self->hidden > 0 && bars_height > 0);
   gtk_widget_set_child_visible (self->background, show_bars && bars_height > 0);
   gtk_widget_set_child_visible (self->header_bin, show_bars);
-  gtk_widget_set_child_visible (self->action_bar_bin, show_bars);
+  gtk_widget_set_child_visible (self->action_bar_bin, show_bars && !self->typing);
   gtk_widget_set_child_visible (self->neighbor_bin, show_bars && self->swipe_page && self->swipe_offset != 0);
 
   allocate_child (self->collapsed_button, 0, 0, width, MAX (height, measure_height (self->collapsed_button, width)));
@@ -183,7 +192,8 @@ ephy_bottom_bars_size_allocate (GtkWidget *widget,
   allocate_child (self->neighbor_bin,
                   self->swipe_offset + (self->swipe_offset > 0 ? -width : width), y,
                   width, header_height);
-  allocate_child (self->action_bar_bin, 0, y + header_height, width, action_bar_height);
+  if (!self->typing)
+    allocate_child (self->action_bar_bin, 0, y + header_height, width, action_bar_height);
 }
 
 static void
@@ -662,7 +672,32 @@ ephy_bottom_bars_set_can_hide (EphyBottomBars *self,
 {
   self->can_hide = can_hide;
 
-  if (!can_hide)
+  if (!can_hide && !self->typing)
+    ephy_bottom_bars_reveal (self);
+}
+
+/**
+ * ephy_bottom_bars_set_typing:
+ * @self: an #EphyBottomBars
+ * @typing: whether an on-screen keyboard is open
+ * @show_address: whether the address stays, because it is what is typed
+ *
+ * Makes room above the keyboard: the buttons go away, and the address too when
+ * it is not in use. The line with the host stays and brings the address back.
+ */
+void
+ephy_bottom_bars_set_typing (EphyBottomBars *self,
+                             gboolean        typing,
+                             gboolean        show_address)
+{
+  if (typing != self->typing) {
+    self->typing = typing;
+    gtk_widget_queue_resize (GTK_WIDGET (self));
+  }
+
+  if (typing && !show_address)
+    animate_hidden (self, 1);
+  else
     ephy_bottom_bars_reveal (self);
 }
 
@@ -678,7 +713,7 @@ ephy_bottom_bars_scroll_by (EphyBottomBars *self,
 {
   int height = get_bars_height (self, gtk_widget_get_width (GTK_WIDGET (self)));
 
-  if (dy == 0 || height == 0 || (dy > 0 && !self->can_hide))
+  if (dy == 0 || height == 0 || (dy > 0 && !self->can_hide && !self->typing))
     return;
 
   adw_animation_pause (self->hide_animation);
