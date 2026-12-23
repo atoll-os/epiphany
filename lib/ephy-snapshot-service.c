@@ -22,6 +22,7 @@
 
 #include "ephy-snapshot-service.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -173,8 +174,10 @@ out:
 static GdkPixbuf *
 ephy_snapshot_service_prepare_snapshot (GdkTexture *texture)
 {
-  GdkPixbuf *snapshot, *scaled;
-  int orig_width, orig_height;
+  g_autoptr (GdkPixbuf) snapshot = NULL;
+  g_autoptr (GdkPixbuf) cropped = NULL;
+  int orig_width, orig_height, visible_height;
+  double ratio;
 
   orig_width = gdk_texture_get_width (texture);
   orig_height = gdk_texture_get_height (texture);
@@ -184,32 +187,15 @@ ephy_snapshot_service_prepare_snapshot (GdkTexture *texture)
 
   snapshot = ephy_texture_to_pixbuf (texture, FALSE);
 
-  if (orig_width < EPHY_THUMBNAIL_WIDTH ||
-      orig_height < EPHY_THUMBNAIL_HEIGHT) {
-    scaled = gdk_pixbuf_scale_simple (snapshot,
-                                      EPHY_THUMBNAIL_WIDTH,
-                                      EPHY_THUMBNAIL_HEIGHT,
-                                      GDK_INTERP_TILES);
-  } else {
-    gfloat width_ratio = (gfloat)EPHY_THUMBNAIL_WIDTH / (gfloat)orig_width;
-    gfloat new_height = orig_height * width_ratio;
+  /* The snapshot is of the whole page: only scale what the thumbnail shows. */
+  ratio = (double)EPHY_THUMBNAIL_WIDTH / orig_width;
+  visible_height = CLAMP ((int)ceil (EPHY_THUMBNAIL_HEIGHT / ratio), 1, orig_height);
+  cropped = gdk_pixbuf_new_subpixbuf (snapshot, 0, 0, orig_width, visible_height);
 
-    scaled = gdk_pixbuf_scale_simple (snapshot,
-                                      EPHY_THUMBNAIL_WIDTH,
-                                      new_height,
-                                      GDK_INTERP_BILINEAR);
-
-    /* Crop image in case it exceeds our thumbnail height limit */
-    if (new_height > EPHY_THUMBNAIL_HEIGHT) {
-      GdkPixbuf *tmp = gdk_pixbuf_new_subpixbuf (scaled, 0, 0, EPHY_THUMBNAIL_WIDTH, EPHY_THUMBNAIL_HEIGHT);
-      g_clear_object (&scaled);
-      scaled = tmp;
-    }
-  }
-
-  g_object_unref (snapshot);
-
-  return scaled;
+  return gdk_pixbuf_scale_simple (cropped,
+                                  EPHY_THUMBNAIL_WIDTH,
+                                  CLAMP ((int)round (visible_height * ratio), 1, EPHY_THUMBNAIL_HEIGHT),
+                                  GDK_INTERP_BILINEAR);
 }
 
 typedef struct {

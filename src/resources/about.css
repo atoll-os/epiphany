@@ -295,6 +295,19 @@ html.epiphany-html {
     margin: 6px;
 }
 
+/* Two columns also on a phone, where the grid would shrink to the width of a title */
+@media (max-width: 499px) {
+    #most-visited-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    /* Placeholders would only make the page scroll */
+    .overview-item:not([href]) {
+        display: none;
+    }
+}
+
 @media (min-width: 500px) {
     #most-visited-grid {
         grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -347,10 +360,7 @@ html.epiphany-html {
  * in the C header are calculated based on the maximum rendered dimensions:
  *
  * 1. Maximum Rendered Width (325px):
- *    - For viewports < 341px, the grid collapses to 1 column. At a viewport of
- *      337px (the upper limit of this layout), the column width is 325px
- *      (viewport width minus 12px margins).
- *    - For viewports >= 341px, the grid has 2 columns.
+ *    - For viewports < 500px, the grid has 2 columns of 239px at most.
  *    - For viewports >= 500px, the grid has 3 columns in a fixed 800px width.
  *    Thus, the absolute maximum rendered width of a thumbnail is 325px.
  *    For 2x HiDPI: EPHY_THUMBNAIL_WIDTH = 325px * 2 = 650.
@@ -369,7 +379,7 @@ html.epiphany-html {
  */
  
 .overview-thumbnail {
-    height: 160px;
+    height: 80px;
     display: block;
     background: url(ephy-resource:///org/gnome/epiphany/page-icons/web-watermark.svg) center no-repeat, var(--base-color);
     background-repeat: no-repeat;
@@ -442,6 +452,16 @@ html.epiphany-html {
     height: 24px;
     background: url(ephy-resource:///org/gnome/epiphany/page-icons/overview-pin-item.svg) center no-repeat, rgba(0,0,0,.55);
     border-radius: 50%;
+}
+
+/* A finger needs more room than the icon */
+@media (max-width: 499px) {
+    .overview-close-button::after,
+    .overview-pin-button::after {
+        content: "";
+        position: absolute;
+        inset: -10px;
+    }
 }
 
 .overview-item:hover .overview-pin-button,

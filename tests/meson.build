@@ -230,6 +230,16 @@ if get_option('unit_tests').enabled()
        env: envs
   )
 
+  thumbnail_test = executable('test-ephy-thumbnail',
+    'ephy-thumbnail-test.c',
+    dependencies: ephymain_dep,
+    c_args: test_cargs,
+  )
+  test('Thumbnail test',
+       thumbnail_test,
+       env: envs
+  )
+
   uri_helpers_test = executable('test-ephy-uri-helpers',
     'ephy-uri-helpers-test.c',
     dependencies: ephymain_dep,
