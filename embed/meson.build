@@ -35,6 +35,10 @@ libephyembed_sources = [
   enums
 ]
 
+if priel_dep.found()
+  libephyembed_sources += 'ephy-pull-refresh.c'
+endif
+
 libephyembed_deps = [
   config_h,
   ephyautofill_dep,
@@ -48,6 +52,7 @@ libephyembed_deps = [
   libsecret_dep,
   libsoup_dep,
   m_dep,
+  priel_dep,
   webkitgtk_dep
 ]
 
