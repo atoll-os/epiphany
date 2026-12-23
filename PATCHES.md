@@ -22,6 +22,9 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | embed-utils: Find the embed at any depth | Atoll | carried, no change in behaviour |
 | Pull down a page to reload it in narrow windows | Atoll | carried, needs Priel; off without it |
 | Make room above an on-screen keyboard | Atoll | carried |
+| window: Offer to open a finished download | Atoll | carried |
+| download-widget: Do not free the download's error | Atoll | carried, a plain bug fix |
+| Show the downloads as a sheet in narrow windows | Atoll | carried |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
@@ -32,7 +35,7 @@ What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
 hostile addresses, the focus of the address, what stays while typing, the swipe in both writing directions, a tab that is closed during a
 swipe), `test-ephy-tab-swipe` (closing, going back, a page that asks first, two swipes in a row, pinned tabs),
 `test-ephy-menu-sheet` (rows, what is left out, submenus, activation), `test-ephy-screen-keyboard` (which change of size is a
-keyboard), `test-ephy-pull-refresh-script` (which touches a page
+keyboard), `test-ephy-downloads-sheet` (order, a download that is removed, clearing with one still running, a failed one shown twice, the bar freed while the sheet is there), `test-ephy-pull-refresh-script` (which touches a page
 leaves to the browser, in WebKit) and, with Priel, `test-ephy-pull-refresh` (nothing is reloaded without the page's
 yes). They call the widgets directly; touches are not part of them. "File helpers test" fails when it runs as root, with and without these commits: root can delete what the
 test expects to be protected.

@@ -49,6 +49,7 @@ src/ephy-action-bar-start.c
 src/ephy-bottom-bars.c
 src/ephy-certificate-dialog.c
 src/ephy-downloads-popover.c
+src/ephy-downloads-sheet.c
 src/ephy-download-widget.c
 src/ephy-encoding-dialog.c
 src/ephy-firefox-sync-dialog.c

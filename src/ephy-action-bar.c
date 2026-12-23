@@ -22,7 +22,7 @@
 #include "ephy-action-bar.h"
 
 #include "ephy-downloads-paintable.h"
-#include "ephy-downloads-popover.h"
+#include "ephy-downloads-sheet.h"
 #include "ephy-embed-container.h"
 #include "ephy-embed-prefs.h"
 #include "ephy-embed-utils.h"
@@ -61,7 +61,7 @@ struct _EphyActionBar {
 
   /* Downloads */
   GtkWidget *downloads_button;
-  GtkWidget *downloads_popover;
+  AdwDialog *downloads_sheet;
   GtkWidget *downloads_icon;
   GdkPaintable *downloads_paintable;
   guint downloads_button_attention_timeout_id;
@@ -456,12 +456,6 @@ download_added_cb (EphyDownloadsManager *manager,
                    EphyDownload         *download,
                    EphyActionBar        *action_bar)
 {
-  if (!action_bar->downloads_popover) {
-    action_bar->downloads_popover = ephy_downloads_popover_new ();
-    gtk_menu_button_set_popover (GTK_MENU_BUTTON (action_bar->downloads_button),
-                                 action_bar->downloads_popover);
-  }
-
   add_attention (action_bar);
 
   if (!gtk_widget_get_parent (action_bar->downloads_button))
@@ -495,11 +489,21 @@ downloads_estimated_progress_cb (EphyDownloadsManager *manager,
 }
 
 static void
+present_downloads (EphyActionBar *self)
+{
+  if (self->downloads_sheet)
+    return;
+
+  g_set_weak_pointer (&self->downloads_sheet, ephy_downloads_sheet_new ());
+  adw_dialog_present (self->downloads_sheet, GTK_WIDGET (self));
+}
+
+static void
 show_downloads_cb (EphyDownloadsManager *manager,
                    EphyActionBar        *action_bar)
 {
   if (gtk_widget_get_mapped (GTK_WIDGET (action_bar)))
-    gtk_menu_button_popup (GTK_MENU_BUTTON (action_bar->downloads_button));
+    present_downloads (action_bar);
 }
 
 static void
@@ -557,6 +561,7 @@ ephy_action_bar_dispose (GObject *object)
   g_cancellable_cancel (action_bar->cancellable);
   g_clear_object (&action_bar->cancellable);
   g_clear_object (&action_bar->page_menu);
+  g_clear_weak_pointer (&action_bar->downloads_sheet);
 
   g_clear_handle_id (&action_bar->downloads_button_attention_timeout_id, g_source_remove);
 
@@ -607,6 +612,8 @@ ephy_action_bar_class_init (EphyActionBarClass *klass)
                                            middle_click_released_cb);
   gtk_widget_class_bind_template_callback (widget_class,
                                            ephy_action_bar_show_menu);
+  gtk_widget_class_bind_template_callback (widget_class,
+                                           present_downloads);
 }
 
 static void
@@ -633,12 +640,8 @@ ephy_action_bar_init (EphyActionBar *action_bar)
   /* Downloads */
   downloads_manager = ephy_embed_shell_get_downloads_manager (embed_shell);
 
-  if (ephy_downloads_manager_get_downloads (downloads_manager)) {
-    action_bar->downloads_popover = ephy_downloads_popover_new ();
-    gtk_menu_button_set_popover (GTK_MENU_BUTTON (action_bar->downloads_button), action_bar->downloads_popover);
-  } else {
+  if (!ephy_downloads_manager_get_downloads (downloads_manager))
     gtk_widget_unparent (action_bar->downloads_button);
-  }
 
   action_bar->downloads_paintable = ephy_downloads_paintable_new (action_bar->downloads_icon);
   gtk_image_set_from_paintable (GTK_IMAGE (action_bar->downloads_icon),

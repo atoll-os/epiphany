@@ -87,9 +87,9 @@ template $EphyActionBar: Adw.Bin {
       ]
     }
 
-    MenuButton downloads_button {
+    Button downloads_button {
       tooltip-text: _("Downloads");
-      receives-default: true;
+      clicked => $present_downloads() swapped;
 
       styles [
         "image-button",
