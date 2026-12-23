@@ -12,6 +12,11 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | Move the bars with the finger in narrow windows | Atoll | carried |
 | window: Offer to undo closing a tab in the overview | Atoll | carried |
 | Update German translation | Atoll | carried |
+| menu-sheet: Leave out what cannot be done now | Atoll | carried |
+| Show links and images as a sheet on a long press | Atoll | carried |
+| search-engine: Show only the term of a suggestion | Atoll | carried |
+| Put the search in the page at the bottom when narrow | Atoll | carried |
+| bottom-bars: Stay when the page does not scroll | Atoll | carried |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
@@ -20,6 +25,6 @@ What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
 
 `meson test` covers the new code: `test-ephy-bottom-bars` (hiding and coming back, the site on the thin line also for
 hostile addresses, the focus of the address, the swipe in both writing directions, a tab that is closed during a
-swipe) and `test-ephy-menu-sheet` (rows, states, submenus, activation). They call the widgets directly; touches are
+swipe) and `test-ephy-menu-sheet` (rows, what is left out, submenus, activation). They call the widgets directly; touches are
 not part of them. "File helpers test" fails when it runs as root, with and without these commits: root can delete what
 the test expects to be protected.
