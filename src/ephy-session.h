@@ -64,6 +64,8 @@ void             ephy_session_undo_close_tab          (EphySession *session);
 
 gboolean         ephy_session_get_can_undo_tab_closed (EphySession *session);
 
+gboolean         ephy_session_can_restore_tab (EphyWebView *view);
+
 void             ephy_session_clear                   (EphySession *session);
 
 gboolean         ephy_session_is_closing              (EphySession *session);

@@ -297,6 +297,23 @@ ephy_session_undo_close_tab (EphySession *session)
     g_object_notify_by_pspec (G_OBJECT (session), obj_properties[PROP_CAN_UNDO_TAB_CLOSED]);
 }
 
+/**
+ * ephy_session_can_restore_tab:
+ * @view: the #EphyWebView of a tab
+ *
+ * Returns: whether the tab can be opened again after it was closed. Tabs that
+ * never had a page are not remembered.
+ */
+gboolean
+ephy_session_can_restore_tab (EphyWebView *view)
+{
+  WebKitWebView *web_view = WEBKIT_WEB_VIEW (view);
+
+  return webkit_web_view_can_go_back (web_view) || webkit_web_view_can_go_forward (web_view) ||
+         !(ephy_web_view_get_is_blank (view) || ephy_web_view_is_newtab (view) ||
+           ephy_web_view_is_overview (view));
+}
+
 static void
 ephy_session_tab_closed (EphySession *session,
                          EphyTabView *tab_view,
@@ -305,17 +322,12 @@ ephy_session_tab_closed (EphySession *session,
                          gboolean     pinned)
 {
   EphyWebView *view;
-  WebKitWebView *wk_view;
   ClosedTab *tab;
 
   view = ephy_embed_get_web_view (embed);
-  wk_view = WEBKIT_WEB_VIEW (view);
 
-  if (!webkit_web_view_can_go_back (wk_view) && !webkit_web_view_can_go_forward (wk_view) &&
-      (ephy_web_view_get_is_blank (view) || ephy_web_view_is_newtab (view) ||
-       ephy_web_view_is_overview (view))) {
+  if (!ephy_session_can_restore_tab (view))
     return;
-  }
 
   tab = closed_tab_new (view, position,
                         pinned,

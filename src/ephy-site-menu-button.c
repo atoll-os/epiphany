@@ -109,6 +109,12 @@ on_clicked (GtkWidget *button,
             gpointer   user_data)
 {
   EphySiteMenuButton *self = EPHY_SITE_MENU_BUTTON (user_data);
+  EphyWindow *window = EPHY_WINDOW (gtk_widget_get_ancestor (button, EPHY_TYPE_WINDOW));
+
+  if (ephy_window_get_adaptive_mode (window) == EPHY_ADAPTIVE_MODE_NARROW) {
+    ephy_window_show_menu_sheet (window, self, NULL);
+    return;
+  }
 
   gtk_popover_popup (GTK_POPOVER (self->popover_menu));
 }
@@ -228,6 +234,18 @@ GtkWidget *
 ephy_site_menu_button_new (void)
 {
   return g_object_new (EPHY_TYPE_SITE_MENU_BUTTON, NULL);
+}
+
+GMenuModel *
+ephy_site_menu_button_get_menu_model (EphySiteMenuButton *self)
+{
+  return G_MENU_MODEL (self->menu_model);
+}
+
+GtkLabel *
+ephy_site_menu_button_get_zoom_label (EphySiteMenuButton *self)
+{
+  return GTK_LABEL (self->zoom_level);
 }
 
 void

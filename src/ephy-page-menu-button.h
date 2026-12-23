@@ -31,6 +31,7 @@ G_DECLARE_FINAL_TYPE (EphyPageMenuButton, ephy_page_menu_button, EPHY, PAGE_MENU
 
 EphyPageMenuButton   *ephy_page_menu_button_new (void);
 
+GMenuModel           *ephy_page_menu_button_get_menu_model (EphyPageMenuButton *self);
 void                  ephy_page_menu_button_popup          (EphyPageMenuButton *self);
 void                  ephy_page_menu_button_popdown        (EphyPageMenuButton *self);
 

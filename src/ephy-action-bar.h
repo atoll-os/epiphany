@@ -36,6 +36,8 @@ G_DECLARE_FINAL_TYPE (EphyActionBar, ephy_action_bar, EPHY, ACTION_BAR, AdwBin);
 
 EphyActionBar      *ephy_action_bar_new                  (EphyWindow *window);
 
+void                ephy_action_bar_show_menu            (EphyActionBar *self);
+
 void                ephy_action_bar_set_zoom_level       (EphyActionBar *self,
                                                           const char    *zoom_level);
 

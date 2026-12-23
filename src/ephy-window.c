@@ -39,6 +39,7 @@
 #include "ephy-action-helper.h"
 #include "ephy-bookmarks-dialog.h"
 #include "ephy-bookmarks-manager.h"
+#include "ephy-bottom-bars.h"
 #include "ephy-debug.h"
 #include "ephy-desktop-utils.h"
 #include "ephy-embed-container.h"
@@ -55,6 +56,7 @@
 #include "ephy-lib-type-builtins.h"
 #include "ephy-link.h"
 #include "ephy-location-entry.h"
+#include "ephy-menu-sheet.h"
 #include "ephy-mouse-gesture-controller.h"
 #include "ephy-permissions-manager.h"
 #include "ephy-prefs.h"
@@ -159,7 +161,7 @@ struct _EphyWindow {
   GHashTable *action_labels;
   EphyTabView *tab_view;
   AdwTabBar *tab_bar;
-  GtkWidget *action_bar_revealer;
+  EphyBottomBars *bottom_bars;
   GtkWidget *action_bar;
   GtkWidget *overlay_split_view;
   GtkWidget *bottom_sheet;
@@ -180,9 +182,10 @@ struct _EphyWindow {
   GtkWidget *toast_overlay;
   GtkWidget *switch_to_tab;
   AdwToast *switch_toast;
+  GtkWidget *overview_toast_overlay;
+  AdwToast *tab_closed_toast;
   AdwToast *download_start_toast;
   GtkWidget *header_bin_top;
-  GtkWidget *header_bin_bottom;
   GCancellable *cancellable;
 
   GListModel *search_engine_model;
@@ -539,18 +542,18 @@ ephy_window_set_adaptive_mode (EphyWindow       *window,
   if (adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW) {
     g_object_ref (window->header_bar);
     adw_bin_set_child (ADW_BIN (window->header_bin_top), NULL);
-    adw_bin_set_child (ADW_BIN (window->header_bin_bottom), window->header_bar);
+    ephy_bottom_bars_set_header (window->bottom_bars, window->header_bar);
     g_object_unref (window->header_bar);
     gtk_widget_add_css_class (GTK_WIDGET (window), "narrow");
-    gtk_revealer_set_reveal_child (GTK_REVEALER (window->action_bar_revealer), TRUE);
-    gtk_widget_set_visible (window->action_bar_revealer, TRUE);
+    gtk_widget_set_visible (GTK_WIDGET (window->bottom_bars), TRUE);
+    ephy_bottom_bars_reveal (window->bottom_bars);
   } else {
     g_object_ref (window->header_bar);
-    adw_bin_set_child (ADW_BIN (window->header_bin_bottom), NULL);
+    ephy_bottom_bars_set_header (window->bottom_bars, NULL);
     adw_bin_set_child (ADW_BIN (window->header_bin_top), window->header_bar);
     g_object_unref (window->header_bar);
     gtk_widget_remove_css_class (GTK_WIDGET (window), "narrow");
-    gtk_widget_set_visible (window->action_bar_revealer, FALSE);
+    gtk_widget_set_visible (GTK_WIDGET (window->bottom_bars), FALSE);
   }
 }
 
@@ -1152,6 +1155,8 @@ sync_tab_address (EphyWebView *view,
 
   address = ephy_web_view_get_display_address (view);
   typed_address = ephy_web_view_get_typed_address (view);
+  ephy_bottom_bars_set_address (window->bottom_bars, address);
+  ephy_bottom_bars_reveal (window->bottom_bars);
   is_internal_page = g_str_has_prefix (address, "about:") || g_str_has_prefix (address, "ephy-about:");
 
   _ephy_window_set_default_actions_sensitive (window,
@@ -3322,6 +3327,31 @@ tab_view_page_attached_cb (AdwTabView *tab_view,
 }
 
 static void
+tab_closed_toast_dismissed_cb (EphyWindow *window)
+{
+  window->tab_closed_toast = NULL;
+}
+
+static void
+show_tab_closed_toast (EphyWindow *window)
+{
+  AdwToast *toast;
+
+  /* Undo is for the last tab only */
+  if (window->tab_closed_toast)
+    adw_toast_dismiss (window->tab_closed_toast);
+
+  toast = adw_toast_new (_("Tab closed"));
+  adw_toast_set_button_label (toast, _("_Undo"));
+  adw_toast_set_action_name (toast, "app.reopen-closed-tab");
+  g_signal_connect_object (toast, "dismissed",
+                           G_CALLBACK (tab_closed_toast_dismissed_cb), window, G_CONNECT_SWAPPED);
+
+  window->tab_closed_toast = toast;
+  adw_toast_overlay_add_toast (ADW_TOAST_OVERLAY (window->overview_toast_overlay), toast);
+}
+
+static void
 tab_view_page_detached_cb (AdwTabView *tab_view,
                            AdwTabPage *page,
                            gint        position,
@@ -3345,6 +3375,11 @@ tab_view_page_detached_cb (AdwTabView *tab_view,
 
   if (ephy_tab_view_get_n_pages (window->tab_view) == 0)
     window->active_embed = NULL;
+
+  if (window->adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW &&
+      adw_tab_overview_get_open (ADW_TAB_OVERVIEW (window->overview)) &&
+      ephy_session_can_restore_tab (ephy_embed_get_web_view (EPHY_EMBED (content))))
+    show_tab_closed_toast (window);
 }
 
 static void
@@ -4302,6 +4337,13 @@ notify_overview_open_cb (EphyWindow *window)
   }
 
   _ephy_window_set_default_actions_sensitive (window, SENS_FLAG_IS_OVERVIEW, overview_open);
+
+  /* The sensitivity flags above know nothing about the history of the page */
+  if (!overview_open && window->active_embed)
+    _ephy_window_set_navigation_flags (window, ephy_web_view_get_navigation_flags (ephy_embed_get_web_view (window->active_embed)));
+
+  if (!overview_open && window->tab_closed_toast)
+    adw_toast_dismiss (window->tab_closed_toast);
 }
 
 static const char *disabled_win_actions_for_sidebar[] = {
@@ -4376,6 +4418,10 @@ show_sidebar_cb (EphyWindow *window)
   _ephy_window_set_default_actions_sensitive (window,
                                               SENS_FLAG_IS_SIDEBAR,
                                               shown);
+
+  /* The sensitivity flags above know nothing about the history of the page */
+  if (!shown && window->active_embed)
+    _ephy_window_set_navigation_flags (window, ephy_web_view_get_navigation_flags (ephy_embed_get_web_view (window->active_embed)));
 }
 
 static AdwTabPage *
@@ -4394,25 +4440,6 @@ insert_action_group (const char   *prefix,
                      GtkWidget    *widget)
 {
   gtk_widget_insert_action_group (widget, prefix, group);
-}
-
-static gboolean
-scroll_cb (EphyWindow *self,
-           double      dx,
-           double      dy)
-{
-  gtk_revealer_set_reveal_child (GTK_REVEALER (self->action_bar_revealer), dy < 0);
-
-  return FALSE;
-}
-
-static void
-pan_cb (EphyWindow      *self,
-        GtkPanDirection  direction,
-        gdouble          offset,
-        gpointer         user_data)
-{
-  gtk_revealer_set_reveal_child (GTK_REVEALER (self->action_bar_revealer), direction == GTK_PAN_DIRECTION_DOWN);
 }
 
 static void
@@ -4447,8 +4474,6 @@ ephy_window_constructed (GObject *object)
   AdwBreakpoint *breakpoint;
   EphyDownloadsManager *downloads_manager;
   g_autoptr (GtkBuilder) builder = NULL;
-  GtkEventController *scroll_controller;
-  GtkGesture *pan_gesture;
 
 #if 0
   /* Disabled due to https://gitlab.gnome.org/GNOME/epiphany/-/issues/1915 */
@@ -4531,11 +4556,6 @@ ephy_window_constructed (GObject *object)
   window->overview = adw_tab_overview_new ();
   window->fullscreen_box = ephy_fullscreen_box_new ();
 
-  pan_gesture = gtk_gesture_pan_new (GTK_ORIENTATION_VERTICAL);
-  gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (pan_gesture), GTK_PHASE_CAPTURE);
-  g_signal_connect_object (pan_gesture, "pan", G_CALLBACK (pan_cb), window, G_CONNECT_SWAPPED);
-  gtk_widget_add_controller (GTK_WIDGET (window), GTK_EVENT_CONTROLLER (pan_gesture));
-
   builder = gtk_builder_new_from_resource ("/org/gnome/epiphany/gtk/tab-overview-menu.ui");
 
   adw_tab_overview_set_enable_new_tab (ADW_TAB_OVERVIEW (window->overview), TRUE);
@@ -4561,29 +4581,21 @@ ephy_window_constructed (GObject *object)
   /* Setup the toolbar. */
   window->header_bar = setup_header_bar (window);
   window->location_controller = setup_location_controller (window, EPHY_HEADER_BAR (window->header_bar));
-  window->action_bar_revealer = gtk_revealer_new ();
-  gtk_widget_set_visible (window->action_bar_revealer, FALSE);
   window->action_bar = GTK_WIDGET (ephy_action_bar_new (window));
-  gtk_revealer_set_child (GTK_REVEALER (window->action_bar_revealer), window->action_bar);
-  gtk_revealer_set_reveal_child (GTK_REVEALER (window->action_bar_revealer), FALSE);
+  window->bottom_bars = ephy_bottom_bars_new ();
+  gtk_widget_set_visible (GTK_WIDGET (window->bottom_bars), FALSE);
+  ephy_bottom_bars_set_action_bar (window->bottom_bars, window->action_bar);
+  ephy_bottom_bars_set_tab_view (window->bottom_bars, ephy_tab_view_get_tab_view (window->tab_view));
   window->toast_overlay = adw_toast_overlay_new ();
   adw_toast_overlay_set_child (ADW_TOAST_OVERLAY (window->toast_overlay), GTK_WIDGET (window->tab_view));
-
-  /* Add scroll container to hide action bar during scrolling */
-  scroll_controller = gtk_event_controller_scroll_new (GTK_EVENT_CONTROLLER_SCROLL_VERTICAL);
-  gtk_event_controller_set_propagation_phase (scroll_controller, GTK_PHASE_CAPTURE);
-  g_signal_connect_object (scroll_controller, "scroll", G_CALLBACK (scroll_cb), window, G_CONNECT_SWAPPED);
-  gtk_widget_add_controller (GTK_WIDGET (window->tab_view), scroll_controller);
 
   ephy_fullscreen_box_set_content (window->fullscreen_box, GTK_WIDGET (window->toast_overlay));
   window->header_bin_top = adw_bin_new ();
   adw_bin_set_child (ADW_BIN (window->header_bin_top), window->header_bar);
   ephy_fullscreen_box_add_top_bar (window->fullscreen_box, GTK_WIDGET (window->header_bin_top));
-  window->header_bin_bottom = adw_bin_new ();
-  ephy_fullscreen_box_add_bottom_bar (window->fullscreen_box, GTK_WIDGET (window->header_bin_bottom));
 
   ephy_fullscreen_box_add_top_bar (window->fullscreen_box, GTK_WIDGET (window->tab_bar));
-  ephy_fullscreen_box_add_bottom_bar (window->fullscreen_box, window->action_bar_revealer);
+  ephy_fullscreen_box_add_bottom_bar (window->fullscreen_box, GTK_WIDGET (window->bottom_bars));
 
   adw_tab_overview_set_child (ADW_TAB_OVERVIEW (window->overview),
                               GTK_WIDGET (window->fullscreen_box));
@@ -4600,7 +4612,10 @@ ephy_window_constructed (GObject *object)
   adw_overlay_split_view_set_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (window->overlay_split_view), FALSE);
   adw_overlay_split_view_set_sidebar_position (ADW_OVERLAY_SPLIT_VIEW (window->overlay_split_view), GTK_PACK_END);
 
-  adw_overlay_split_view_set_content (ADW_OVERLAY_SPLIT_VIEW (window->overlay_split_view), GTK_WIDGET (window->overview));
+  window->overview_toast_overlay = adw_toast_overlay_new ();
+  gtk_widget_add_css_class (window->overview_toast_overlay, "overview-toasts");
+  adw_toast_overlay_set_child (ADW_TOAST_OVERLAY (window->overview_toast_overlay), window->overview);
+  adw_overlay_split_view_set_content (ADW_OVERLAY_SPLIT_VIEW (window->overlay_split_view), window->overview_toast_overlay);
   adw_overlay_split_view_set_sidebar (ADW_OVERLAY_SPLIT_VIEW (window->overlay_split_view), window->bookmarks_dialog);
   g_signal_connect_object (window->overlay_split_view, "notify::show-sidebar",
                            G_CALLBACK (show_sidebar_cb), window, G_CONNECT_SWAPPED);
@@ -4882,6 +4897,8 @@ ephy_window_focus_location_entry (EphyWindow *window)
   if (!(window->chrome & EPHY_WINDOW_CHROME_LOCATION))
     return;
 
+  ephy_bottom_bars_reveal (window->bottom_bars);
+
   title_widget = ephy_header_bar_get_title_widget (EPHY_HEADER_BAR (window->header_bar));
 
   if (EPHY_IS_LOCATION_ENTRY (title_widget))
@@ -4911,6 +4928,8 @@ ephy_window_location_search (EphyWindow *window)
     search_engine = ephy_search_engine_manager_get_incognito_engine (search_engine_manager);
   else
     search_engine = ephy_search_engine_manager_get_default_engine (search_engine_manager);
+
+  ephy_bottom_bars_reveal (window->bottom_bars);
 
   title_widget = ephy_header_bar_get_title_widget (EPHY_HEADER_BAR (window->header_bar));
 
@@ -5462,12 +5481,7 @@ ephy_window_toggle_bookmarks (EphyWindow *self)
     ephy_bookmarks_dialog_set_is_editing (EPHY_BOOKMARKS_DIALOG (self->bookmarks_dialog), FALSE);
     ephy_bookmarks_dialog_focus (EPHY_BOOKMARKS_DIALOG (self->bookmarks_dialog));
   } else {
-    EphyWebView *web_view = ephy_embed_get_web_view (self->active_embed);
-
     ephy_bookmarks_dialog_clear_search (EPHY_BOOKMARKS_DIALOG (self->bookmarks_dialog));
-
-    /* Set the navigation flags so the buttons don't become sensitive when exiting. */
-    _ephy_window_set_navigation_flags (self, ephy_web_view_get_navigation_flags (web_view));
   }
 }
 
@@ -5476,4 +5490,50 @@ ephy_window_add_toast (EphyWindow *window,
                        AdwToast   *toast)
 {
   adw_toast_overlay_add_toast (ADW_TOAST_OVERLAY (window->toast_overlay), toast);
+}
+
+EphyAdaptiveMode
+ephy_window_get_adaptive_mode (EphyWindow *self)
+{
+  return self->adaptive_mode;
+}
+
+/**
+ * ephy_window_show_menu_sheet:
+ * @self: an #EphyWindow
+ * @site_menu_button: the button with the menu of the page
+ * @page_menu_button: (nullable): the button with the main menu
+ *
+ * Shows the menus in one sheet, for narrow windows.
+ */
+void
+ephy_window_show_menu_sheet (EphyWindow         *self,
+                             EphySiteMenuButton *site_menu_button,
+                             EphyPageMenuButton *page_menu_button)
+{
+  EphyMenuSheet *sheet;
+  const char *prefixes[] = { "win", "tab", "toolbar" };
+
+  if (adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (self)))
+    return;
+
+  sheet = ephy_menu_sheet_new ();
+
+  ephy_menu_sheet_add_action_group (sheet, "app", G_ACTION_GROUP (g_application_get_default ()));
+  for (guint i = 0; i < G_N_ELEMENTS (prefixes); i++)
+    ephy_menu_sheet_add_action_group (sheet, prefixes[i], ephy_window_get_action_group (self, prefixes[i]));
+
+  ephy_menu_sheet_append_menu (sheet,
+                               ephy_site_menu_button_get_menu_model (site_menu_button),
+                               ephy_site_menu_button_get_zoom_label (site_menu_button));
+  if (page_menu_button)
+    ephy_menu_sheet_append_menu (sheet, ephy_page_menu_button_get_menu_model (page_menu_button), NULL);
+
+  adw_dialog_present (ADW_DIALOG (sheet), GTK_WIDGET (self));
+}
+
+void
+ephy_window_show_narrow_menu (EphyWindow *self)
+{
+  ephy_action_bar_show_menu (EPHY_ACTION_BAR (self->action_bar));
 }

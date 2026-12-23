@@ -22,10 +22,13 @@
 
 #include <adwaita.h>
 
+#include "ephy-adaptive-mode.h"
 #include "ephy-bookmarks-dialog.h"
 #include "ephy-bookmarks-manager.h"
 #include "ephy-embed.h"
 #include "ephy-location-controller.h"
+#include "ephy-page-menu-button.h"
+#include "ephy-site-menu-button.h"
 #include "ephy-tab-view.h"
 #include "ephy-web-view.h"
 
@@ -122,5 +125,13 @@ void              ephy_window_toggle_bookmarks           (EphyWindow *window);
 
 void              ephy_window_add_toast                  (EphyWindow *window,
                                                           AdwToast   *toast);
+
+EphyAdaptiveMode  ephy_window_get_adaptive_mode          (EphyWindow *self);
+
+void              ephy_window_show_menu_sheet            (EphyWindow         *self,
+                                                          EphySiteMenuButton *site_menu_button,
+                                                          EphyPageMenuButton *page_menu_button);
+
+void              ephy_window_show_narrow_menu           (EphyWindow *self);
 
 G_END_DECLS

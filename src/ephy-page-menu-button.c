@@ -145,6 +145,12 @@ ephy_page_menu_button_new (void)
   return g_object_new (EPHY_TYPE_PAGE_MENU_BUTTON, NULL);
 }
 
+GMenuModel *
+ephy_page_menu_button_get_menu_model (EphyPageMenuButton *self)
+{
+  return G_MENU_MODEL (self->page_menu);
+}
+
 void
 ephy_page_menu_button_popup (EphyPageMenuButton *self)
 {
