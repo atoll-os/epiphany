@@ -4529,6 +4529,40 @@ insert_action_group (const char   *prefix,
 }
 
 static void
+page_can_scroll_cb (GObject      *source,
+                    GAsyncResult *result,
+                    gpointer      user_data)
+{
+  g_autoptr (EphyWindow) window = user_data;
+  g_autoptr (JSCValue) value = webkit_web_view_evaluate_javascript_finish (WEBKIT_WEB_VIEW (source), result, NULL);
+
+  /* The answer can come after the window was closed: its widgets are gone then */
+  if (window->closing || !window->active_embed ||
+      source != G_OBJECT (ephy_embed_get_web_view (window->active_embed)))
+    return;
+
+  /* No answer, for example without JavaScript: then the bars hide as always */
+  ephy_bottom_bars_set_can_hide (window->bottom_bars,
+                                 !value || !jsc_value_is_boolean (value) || jsc_value_to_boolean (value));
+}
+
+static void
+page_scroll_begin_cb (EphyWindow *window)
+{
+  const char *script = "!document.scrollingElement || "
+                       "document.scrollingElement.scrollHeight > window.innerHeight + 1";
+
+  if (window->closing || !window->active_embed)
+    return;
+
+  webkit_web_view_evaluate_javascript (WEBKIT_WEB_VIEW (ephy_embed_get_web_view (window->active_embed)),
+                                       script, -1,
+                                       ephy_embed_shell_get_guid (ephy_embed_shell_get_default ()),
+                                       NULL, window->cancellable,
+                                       page_can_scroll_cb, g_object_ref (window));
+}
+
+static void
 shortcuts_action_cb (EphyWindow *window)
 {
   AdwDialog *dialog = adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (window));
@@ -4672,6 +4706,8 @@ ephy_window_constructed (GObject *object)
   gtk_widget_set_visible (GTK_WIDGET (window->bottom_bars), FALSE);
   ephy_bottom_bars_set_action_bar (window->bottom_bars, window->action_bar);
   ephy_bottom_bars_set_tab_view (window->bottom_bars, ephy_tab_view_get_tab_view (window->tab_view));
+  g_signal_connect_object (window->bottom_bars, "scroll-begin",
+                           G_CALLBACK (page_scroll_begin_cb), window, G_CONNECT_SWAPPED);
   window->toast_overlay = adw_toast_overlay_new ();
   adw_toast_overlay_set_child (ADW_TOAST_OVERLAY (window->toast_overlay), GTK_WIDGET (window->tab_view));
 

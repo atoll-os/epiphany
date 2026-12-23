@@ -40,6 +40,8 @@ void            ephy_bottom_bars_set_address    (EphyBottomBars *self,
                                                  const char     *address);
 
 void            ephy_bottom_bars_reveal         (EphyBottomBars *self);
+void            ephy_bottom_bars_set_can_hide   (EphyBottomBars *self,
+                                                 gboolean        can_hide);
 gboolean        ephy_bottom_bars_get_revealed   (EphyBottomBars *self);
 
 /* The steps of a finger that scrolls the page */

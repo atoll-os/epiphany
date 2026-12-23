@@ -63,6 +63,7 @@ struct _EphyBottomBars {
   /* 0: the bars are there, 1: only the line with the host is */
   double hidden;
   double last_dy;
+  gboolean can_hide;
   AdwAnimation *hide_animation;
 
   double swipe_offset;
@@ -78,6 +79,13 @@ struct _EphyBottomBars {
   gboolean swiping;
   gint64 swipe_start_time;
 };
+
+enum {
+  SCROLL_BEGIN,
+  LAST_SIGNAL
+};
+
+static guint signals[LAST_SIGNAL];
 
 G_DEFINE_FINAL_TYPE (EphyBottomBars, ephy_bottom_bars, GTK_TYPE_WIDGET)
 
@@ -419,6 +427,8 @@ page_event_cb (EphyBottomBars *self,
 
       self->touch_sequence = sequence;
       gdk_event_get_position (event, &self->touch_x, &self->touch_y);
+      if (self->hidden == 0)
+        g_signal_emit (self, signals[SCROLL_BEGIN], 0);
       break;
 
     case GDK_TOUCH_UPDATE:
@@ -457,7 +467,13 @@ page_scroll_cb (EphyBottomBars *self,
                 double          dx,
                 double          dy)
 {
-  if (gtk_widget_get_mapped (GTK_WIDGET (self)) && dy != 0 && !self->scrolling)
+  if (!gtk_widget_get_mapped (GTK_WIDGET (self)) || dy == 0 || self->scrolling)
+    return GDK_EVENT_PROPAGATE;
+
+  if (self->hidden == 0)
+    g_signal_emit (self, signals[SCROLL_BEGIN], 0);
+
+  if (dy < 0 || self->can_hide)
     animate_hidden (self, dy > 0 ? 1 : 0);
 
   return GDK_EVENT_PROPAGATE;
@@ -498,6 +514,18 @@ ephy_bottom_bars_class_init (EphyBottomBarsClass *klass)
   widget_class->measure = ephy_bottom_bars_measure;
   widget_class->size_allocate = ephy_bottom_bars_size_allocate;
 
+  /**
+   * EphyBottomBars::scroll-begin:
+   *
+   * The page may begin to scroll while the bars are there. A handler can call
+   * ephy_bottom_bars_set_can_hide(), now or a little later.
+   */
+  signals[SCROLL_BEGIN] = g_signal_new ("scroll-begin",
+                                        G_TYPE_FROM_CLASS (klass),
+                                        G_SIGNAL_RUN_LAST,
+                                        0, NULL, NULL, NULL,
+                                        G_TYPE_NONE, 0);
+
   gtk_widget_class_set_css_name (widget_class, "bottombars");
 }
 
@@ -507,6 +535,8 @@ ephy_bottom_bars_init (EphyBottomBars *self)
   GtkGesture *gesture;
   GtkWidget *label;
   GtkWidget *widget = GTK_WIDGET (self);
+
+  self->can_hide = TRUE;
 
   /* From the bottom to the top */
   self->collapsed_button = gtk_button_new ();
@@ -619,6 +649,23 @@ ephy_bottom_bars_reveal (EphyBottomBars *self)
   animate_hidden (self, 0);
 }
 
+/**
+ * ephy_bottom_bars_set_can_hide:
+ * @self: an #EphyBottomBars
+ * @can_hide: whether the page is long enough to scroll
+ *
+ * Nothing is gained when the bars of a page that fits go away.
+ */
+void
+ephy_bottom_bars_set_can_hide (EphyBottomBars *self,
+                               gboolean        can_hide)
+{
+  self->can_hide = can_hide;
+
+  if (!can_hide)
+    ephy_bottom_bars_reveal (self);
+}
+
 gboolean
 ephy_bottom_bars_get_revealed (EphyBottomBars *self)
 {
@@ -631,7 +678,7 @@ ephy_bottom_bars_scroll_by (EphyBottomBars *self,
 {
   int height = get_bars_height (self, gtk_widget_get_width (GTK_WIDGET (self)));
 
-  if (dy == 0 || height == 0)
+  if (dy == 0 || height == 0 || (dy > 0 && !self->can_hide))
     return;
 
   adw_animation_pause (self->hide_animation);

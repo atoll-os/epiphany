@@ -131,6 +131,23 @@ test_scroll (Fixture       *fixture,
 }
 
 static void
+test_page_that_fits (Fixture       *fixture,
+                     gconstpointer  data)
+{
+  ephy_bottom_bars_set_can_hide (fixture->bars, FALSE);
+  ephy_bottom_bars_scroll_by (fixture->bars, BARS_HEIGHT);
+  g_assert_true (ephy_bottom_bars_get_revealed (fixture->bars));
+
+  /* The answer can come when the bars are on their way already */
+  ephy_bottom_bars_set_can_hide (fixture->bars, TRUE);
+  ephy_bottom_bars_scroll_by (fixture->bars, 20);
+  g_assert_false (ephy_bottom_bars_get_revealed (fixture->bars));
+  ephy_bottom_bars_set_can_hide (fixture->bars, FALSE);
+  iterate (500);
+  g_assert_true (ephy_bottom_bars_get_revealed (fixture->bars));
+}
+
+static void
 test_tab_change_reveals (Fixture       *fixture,
                          gconstpointer  data)
 {
@@ -251,6 +268,7 @@ main (int   argc,
   adw_init ();
 
   g_test_add ("/src/ephy-bottom-bars/scroll", Fixture, ltr, set_up, test_scroll, tear_down);
+  g_test_add ("/src/ephy-bottom-bars/page-that-fits", Fixture, ltr, set_up, test_page_that_fits, tear_down);
   g_test_add ("/src/ephy-bottom-bars/tab-change-reveals", Fixture, ltr, set_up, test_tab_change_reveals, tear_down);
   g_test_add ("/src/ephy-bottom-bars/address", Fixture, ltr, set_up, test_address, tear_down);
   g_test_add ("/src/ephy-bottom-bars/reveal-keeps-focus", Fixture, ltr, set_up, test_reveal_keeps_focus, tear_down);
