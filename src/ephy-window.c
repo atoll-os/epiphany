@@ -55,6 +55,7 @@
 #include "ephy-lib-type-builtins.h"
 #include "ephy-link.h"
 #include "ephy-location-entry.h"
+#include "ephy-menu-sheet.h"
 #include "ephy-mouse-gesture-controller.h"
 #include "ephy-permissions-manager.h"
 #include "ephy-prefs.h"
@@ -5479,4 +5480,50 @@ ephy_window_add_toast (EphyWindow *window,
                        AdwToast   *toast)
 {
   adw_toast_overlay_add_toast (ADW_TOAST_OVERLAY (window->toast_overlay), toast);
+}
+
+EphyAdaptiveMode
+ephy_window_get_adaptive_mode (EphyWindow *self)
+{
+  return self->adaptive_mode;
+}
+
+/**
+ * ephy_window_show_menu_sheet:
+ * @self: an #EphyWindow
+ * @site_menu_button: the button with the menu of the page
+ * @page_menu_button: (nullable): the button with the main menu
+ *
+ * Shows the menus in one sheet, for narrow windows.
+ */
+void
+ephy_window_show_menu_sheet (EphyWindow         *self,
+                             EphySiteMenuButton *site_menu_button,
+                             EphyPageMenuButton *page_menu_button)
+{
+  EphyMenuSheet *sheet;
+  const char *prefixes[] = { "win", "tab", "toolbar" };
+
+  if (adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (self)))
+    return;
+
+  sheet = ephy_menu_sheet_new ();
+
+  ephy_menu_sheet_add_action_group (sheet, "app", G_ACTION_GROUP (g_application_get_default ()));
+  for (guint i = 0; i < G_N_ELEMENTS (prefixes); i++)
+    ephy_menu_sheet_add_action_group (sheet, prefixes[i], ephy_window_get_action_group (self, prefixes[i]));
+
+  ephy_menu_sheet_append_menu (sheet,
+                               ephy_site_menu_button_get_menu_model (site_menu_button),
+                               ephy_site_menu_button_get_zoom_label (site_menu_button));
+  if (page_menu_button)
+    ephy_menu_sheet_append_menu (sheet, ephy_page_menu_button_get_menu_model (page_menu_button), NULL);
+
+  adw_dialog_present (ADW_DIALOG (sheet), GTK_WIDGET (self));
+}
+
+void
+ephy_window_show_narrow_menu (EphyWindow *self)
+{
+  ephy_action_bar_show_menu (EPHY_ACTION_BAR (self->action_bar));
 }

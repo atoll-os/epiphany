@@ -28,6 +28,8 @@
 #include "ephy-embed-utils.h"
 #include "ephy-embed.h"
 #include "ephy-favicon-helpers.h"
+#include "ephy-header-bar.h"
+#include "ephy-location-entry.h"
 #include "ephy-page-menu-button.h"
 #include "ephy-settings.h"
 #include "ephy-shell.h"
@@ -48,6 +50,7 @@ struct _EphyActionBar {
   EphyWindow *window;
   GtkWidget *toolbar;
   GtkWidget *menu_button;
+  EphyPageMenuButton *page_menu;
   AdwTabButton *tab_button;
   GtkWidget *bookmarks_button;
   GtkWidget *navigation_back;
@@ -553,6 +556,7 @@ ephy_action_bar_dispose (GObject *object)
 
   g_cancellable_cancel (action_bar->cancellable);
   g_clear_object (&action_bar->cancellable);
+  g_clear_object (&action_bar->page_menu);
 
   g_clear_handle_id (&action_bar->downloads_button_attention_timeout_id, g_source_remove);
 
@@ -601,6 +605,8 @@ ephy_action_bar_class_init (EphyActionBarClass *klass)
                                            middle_click_pressed_cb);
   gtk_widget_class_bind_template_callback (widget_class,
                                            middle_click_released_cb);
+  gtk_widget_class_bind_template_callback (widget_class,
+                                           ephy_action_bar_show_menu);
 }
 
 static void
@@ -612,6 +618,9 @@ ephy_action_bar_init (EphyActionBar *action_bar)
   EphyEmbedShellMode mode;
 
   gtk_widget_init_template (GTK_WIDGET (action_bar));
+
+  /* Not shown: it knows which items belong in the menu */
+  action_bar->page_menu = g_object_ref_sink (ephy_page_menu_button_new ());
 
   mode = ephy_embed_shell_get_mode (embed_shell);
   gtk_widget_set_visible (GTK_WIDGET (action_bar->tab_button),
@@ -659,6 +668,18 @@ ephy_action_bar_new (EphyWindow *window)
   return g_object_new (EPHY_TYPE_ACTION_BAR,
                        "window", window,
                        NULL);
+}
+
+void
+ephy_action_bar_show_menu (EphyActionBar *self)
+{
+  EphyTitleWidget *title_widget = ephy_header_bar_get_title_widget (EPHY_HEADER_BAR (ephy_window_get_header_bar (self->window)));
+  GtkWidget *site_menu_button = self->site_menu_button;
+
+  if (EPHY_IS_LOCATION_ENTRY (title_widget))
+    site_menu_button = ephy_location_entry_get_site_menu_button (EPHY_LOCATION_ENTRY (title_widget));
+
+  ephy_window_show_menu_sheet (self->window, EPHY_SITE_MENU_BUTTON (site_menu_button), self->page_menu);
 }
 
 void

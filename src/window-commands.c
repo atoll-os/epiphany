@@ -1498,6 +1498,11 @@ window_cmd_page_menu (GSimpleAction *action,
   EphyHeaderBar *header_bar;
   EphyPageMenuButton *button;
 
+  if (ephy_window_get_adaptive_mode (window) == EPHY_ADAPTIVE_MODE_NARROW) {
+    ephy_window_show_narrow_menu (window);
+    return;
+  }
+
   header_bar = EPHY_HEADER_BAR (ephy_window_get_header_bar (window));
   button = EPHY_PAGE_MENU_BUTTON (ephy_header_bar_get_page_menu_button (header_bar));
   ephy_page_menu_button_popup (button);

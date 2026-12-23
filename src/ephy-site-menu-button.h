@@ -30,6 +30,10 @@ G_DECLARE_FINAL_TYPE (EphySiteMenuButton, ephy_site_menu_button, EPHY, SITE_MENU
 
 GtkWidget *ephy_site_menu_button_new  (void);
 
+GMenuModel *ephy_site_menu_button_get_menu_model (EphySiteMenuButton *self);
+
+GtkLabel  *ephy_site_menu_button_get_zoom_label (EphySiteMenuButton *self);
+
 void       ephy_site_menu_button_set_zoom_level (EphySiteMenuButton *self,
                                                  const char         *zoom_level);
 

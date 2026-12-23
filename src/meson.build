@@ -40,6 +40,7 @@ libephymain_sources = [
   'ephy-location-controller.c',
   'ephy-location-entry.c',
   'ephy-lockdown.c',
+  'ephy-menu-sheet.c',
   'ephy-mouse-gesture-controller.c',
   'ephy-page-menu-button.c',
   'ephy-passwords-view.c',

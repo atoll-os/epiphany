@@ -77,7 +77,15 @@ template $EphyActionBar: Adw.Bin {
       ]
     }
 
-    $EphyPageMenuButton menu_button {}
+    Button menu_button {
+      icon-name: "open-menu-symbolic";
+      tooltip-text: _("Main Menu");
+      clicked => $ephy_action_bar_show_menu() swapped;
+
+      styles [
+        "toolbar-button",
+      ]
+    }
 
     MenuButton downloads_button {
       tooltip-text: _("Downloads");
