@@ -239,18 +239,26 @@ html.epiphany-html {
 .applications-body .destructive-action { width: auto; padding: 10px; }
 .applications-body .appurl, .applications-body .appurl { overflow-wrap: anywhere;}
 
-@media only screen and (max-width : 600px) { 
-    .applications-body td.date { display:none; }
-    .applications-body .appurl, .applications-body .appurl { white-space: nowrap;overflow: hidden;text-overflow: ellipsis; max-width: 256px;}
-}
-
-@media only screen and (max-width : 400px) { 
-    .applications-body td.date { display:none; }
-    .applications-body .appurl, .applications-body .appurl { white-space: nowrap;overflow: hidden;text-overflow: ellipsis; max-width: 120px;}
-}
-
-@media only screen and (max-width : 360px) { 
-    .applications-body .appname { white-space: nowrap;overflow: hidden;text-overflow: ellipsis; max-width: 120px;}
+@media (max-width: 600px) {
+    /* The buttons get a line of their own */
+    .applications-body table,
+    .applications-body tbody { display: block; }
+    .applications-body table { border-bottom: none; }
+    .applications-body tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--borders);
+    }
+    .applications-body td { padding: 0; border: none; }
+    .applications-body td.data { flex: 1 0 calc(100% - 76px); width: 0; }
+    .applications-body td.input { flex: 1; }
+    .applications-body td.input input { width: 100%; margin: 0; padding: 12px 10px; }
+    .applications-body td.date { display: none; }
+    .applications-body .appname,
+    .applications-body .appurl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
 /* about:incognito */

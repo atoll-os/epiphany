@@ -5226,6 +5226,36 @@ ephy_window_copy_location (EphyWindow *window)
 }
 
 /**
+ * ephy_window_show_web_app_toast:
+ * @window: an #EphyWindow
+ * @app_id: the ID of a web app
+ * @name: its name
+ *
+ * Tells that the web app was installed, and offers to launch it.
+ */
+void
+ephy_window_show_web_app_toast (EphyWindow *window,
+                                const char *app_id,
+                                const char *name)
+{
+  g_autofree char *title = NULL;
+  AdwToast *toast;
+
+  g_assert (EPHY_IS_WINDOW (window));
+
+  /* Translators: %s is the name of a web app. Short, it has to fit on a phone beside a button. */
+  title = g_strdup_printf (_("“%s” is ready"), name);
+
+  toast = adw_toast_new (title);
+  /* The name comes from the page */
+  adw_toast_set_use_markup (toast, FALSE);
+  adw_toast_set_button_label (toast, _("Launch"));
+  adw_toast_set_action_name (toast, "app.launch-app");
+  adw_toast_set_action_target (toast, "s", app_id);
+  adw_toast_overlay_add_toast (ADW_TOAST_OVERLAY (window->toast_overlay), toast);
+}
+
+/**
  * ephy_window_set_zoom:
  * @window: an #EphyWindow
  * @zoom: the desired zoom level

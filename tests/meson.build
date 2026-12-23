@@ -283,6 +283,17 @@ if get_option('unit_tests').enabled()
        env: envs
   )
 
+  web_app_toast_test = executable('test-ephy-web-app-toast',
+    'ephy-web-app-toast-test.c',
+    resources,
+    dependencies: ephymain_dep,
+    c_args: test_cargs,
+  )
+  test('Web app toast test',
+       web_app_toast_test,
+       env: envs
+  )
+
   web_extension_test = executable('test-ephy-web-extension',
     'ephy-web-extension-test.c',
     dependencies: ephymain_dep,
