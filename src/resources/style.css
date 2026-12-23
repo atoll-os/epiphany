@@ -326,3 +326,8 @@ dnd > .boxed-list {
   margin-left: 6px;
   margin-right: 6px;
 }
+
+/* keeps clear of the button for a new tab */
+.overview-toasts > toast {
+  margin-bottom: 84px;
+}

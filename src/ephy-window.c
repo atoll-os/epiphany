@@ -182,6 +182,8 @@ struct _EphyWindow {
   GtkWidget *toast_overlay;
   GtkWidget *switch_to_tab;
   AdwToast *switch_toast;
+  GtkWidget *overview_toast_overlay;
+  AdwToast *tab_closed_toast;
   AdwToast *download_start_toast;
   GtkWidget *header_bin_top;
   GCancellable *cancellable;
@@ -3325,6 +3327,31 @@ tab_view_page_attached_cb (AdwTabView *tab_view,
 }
 
 static void
+tab_closed_toast_dismissed_cb (EphyWindow *window)
+{
+  window->tab_closed_toast = NULL;
+}
+
+static void
+show_tab_closed_toast (EphyWindow *window)
+{
+  AdwToast *toast;
+
+  /* Undo is for the last tab only */
+  if (window->tab_closed_toast)
+    adw_toast_dismiss (window->tab_closed_toast);
+
+  toast = adw_toast_new (_("Tab closed"));
+  adw_toast_set_button_label (toast, _("_Undo"));
+  adw_toast_set_action_name (toast, "app.reopen-closed-tab");
+  g_signal_connect_object (toast, "dismissed",
+                           G_CALLBACK (tab_closed_toast_dismissed_cb), window, G_CONNECT_SWAPPED);
+
+  window->tab_closed_toast = toast;
+  adw_toast_overlay_add_toast (ADW_TOAST_OVERLAY (window->overview_toast_overlay), toast);
+}
+
+static void
 tab_view_page_detached_cb (AdwTabView *tab_view,
                            AdwTabPage *page,
                            gint        position,
@@ -3348,6 +3375,11 @@ tab_view_page_detached_cb (AdwTabView *tab_view,
 
   if (ephy_tab_view_get_n_pages (window->tab_view) == 0)
     window->active_embed = NULL;
+
+  if (window->adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW &&
+      adw_tab_overview_get_open (ADW_TAB_OVERVIEW (window->overview)) &&
+      ephy_session_can_restore_tab (ephy_embed_get_web_view (EPHY_EMBED (content))))
+    show_tab_closed_toast (window);
 }
 
 static void
@@ -4309,6 +4341,9 @@ notify_overview_open_cb (EphyWindow *window)
   /* The sensitivity flags above know nothing about the history of the page */
   if (!overview_open && window->active_embed)
     _ephy_window_set_navigation_flags (window, ephy_web_view_get_navigation_flags (ephy_embed_get_web_view (window->active_embed)));
+
+  if (!overview_open && window->tab_closed_toast)
+    adw_toast_dismiss (window->tab_closed_toast);
 }
 
 static const char *disabled_win_actions_for_sidebar[] = {
@@ -4577,7 +4612,10 @@ ephy_window_constructed (GObject *object)
   adw_overlay_split_view_set_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (window->overlay_split_view), FALSE);
   adw_overlay_split_view_set_sidebar_position (ADW_OVERLAY_SPLIT_VIEW (window->overlay_split_view), GTK_PACK_END);
 
-  adw_overlay_split_view_set_content (ADW_OVERLAY_SPLIT_VIEW (window->overlay_split_view), GTK_WIDGET (window->overview));
+  window->overview_toast_overlay = adw_toast_overlay_new ();
+  gtk_widget_add_css_class (window->overview_toast_overlay, "overview-toasts");
+  adw_toast_overlay_set_child (ADW_TOAST_OVERLAY (window->overview_toast_overlay), window->overview);
+  adw_overlay_split_view_set_content (ADW_OVERLAY_SPLIT_VIEW (window->overlay_split_view), window->overview_toast_overlay);
   adw_overlay_split_view_set_sidebar (ADW_OVERLAY_SPLIT_VIEW (window->overlay_split_view), window->bookmarks_dialog);
   g_signal_connect_object (window->overlay_split_view, "notify::show-sidebar",
                            G_CALLBACK (show_sidebar_cb), window, G_CONNECT_SWAPPED);
