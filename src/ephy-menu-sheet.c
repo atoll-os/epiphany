@@ -183,7 +183,6 @@ create_action_row (EphyMenuSheet *self,
                    int            index)
 {
   g_autofree char *action = NULL;
-  g_autofree char *hidden_when = NULL;
   g_autoptr (GVariant) target = NULL;
   g_autoptr (GVariant) state = NULL;
   GActionGroup *group;
@@ -195,17 +194,16 @@ create_action_row (EphyMenuSheet *self,
     return NULL;
 
   target = g_menu_model_get_item_attribute_value (menu, index, G_MENU_ATTRIBUTE_TARGET, NULL);
-  g_menu_model_get_item_attribute (menu, index, "hidden-when", "s", &hidden_when);
 
   group = lookup_action (self, action, &name);
   if (group && !g_action_group_query_action (group, name, &enabled, NULL, NULL, NULL, &state))
     enabled = FALSE;
 
-  if (!enabled && g_strcmp0 (hidden_when, "action-disabled") == 0)
+  /* What cannot be done now only makes the way to the rest longer */
+  if (!enabled)
     return NULL;
 
   row = adw_action_row_new ();
-  gtk_widget_set_sensitive (row, enabled);
 
   if (state && g_variant_is_of_type (state, G_VARIANT_TYPE_BOOLEAN) && g_variant_get_boolean (state)) {
     adw_action_row_add_suffix (ADW_ACTION_ROW (row), gtk_image_new_from_icon_name ("object-select-symbolic"));
