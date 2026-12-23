@@ -272,17 +272,6 @@ if get_option('unit_tests').enabled()
     )
   endif
 
-  web_view_test = executable('test-ephy-web-view',
-    'ephy-web-view-test.c',
-    resources,
-    readability_resources,
-    dependencies: ephymain_dep
-  )
-  test('Web view test',
-       web_view_test,
-       env: envs
-  )
-
   web_app_toast_test = executable('test-ephy-web-app-toast',
     'ephy-web-app-toast-test.c',
     resources,
@@ -291,6 +280,17 @@ if get_option('unit_tests').enabled()
   )
   test('Web app toast test',
        web_app_toast_test,
+       env: envs
+  )
+
+  web_view_test = executable('test-ephy-web-view',
+    'ephy-web-view-test.c',
+    resources,
+    readability_resources,
+    dependencies: ephymain_dep
+  )
+  test('Web view test',
+       web_view_test,
        env: envs
   )
 
