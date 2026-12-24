@@ -30,6 +30,7 @@ libephyembed_sources = [
   'ephy-floating-bar.c',
   'ephy-reader-handler.c',
   'ephy-search-entry.c',
+  'ephy-text-selection.c',
   'ephy-view-source-handler.c',
   'ephy-web-view.c',
   enums

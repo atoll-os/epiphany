@@ -42,6 +42,7 @@
 #endif
 #include "ephy-settings.h"
 #include "ephy-string.h"
+#include "ephy-text-selection.h"
 #include "ephy-web-view.h"
 
 static void     ephy_embed_constructed (GObject *object);
@@ -748,6 +749,7 @@ ephy_embed_constructed (GObject *object)
   WebKitWebInspector *inspector;
   GtkEventController *controller;
   GtkWidget *page;
+  GtkWidget *text_selection;
 
   G_OBJECT_CLASS (ephy_embed_parent_class)->constructed (object);
 
@@ -766,6 +768,9 @@ ephy_embed_constructed (GObject *object)
   page = embed->pull_refresh = ephy_pull_refresh_new (EPHY_WEB_VIEW (embed->web_view), page);
 #endif
   gtk_overlay_set_child (GTK_OVERLAY (embed->overlay), page);
+  text_selection = ephy_text_selection_new (EPHY_WEB_VIEW (embed->web_view));
+  gtk_widget_set_overflow (text_selection, GTK_OVERFLOW_HIDDEN);
+  gtk_overlay_add_overlay (GTK_OVERLAY (embed->overlay), text_selection);
 
   /* Floating message popup for fullscreen mode. */
   embed->fullscreen_message_label = gtk_label_new (NULL);

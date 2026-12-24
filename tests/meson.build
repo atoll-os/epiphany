@@ -240,6 +240,26 @@ if get_option('unit_tests').enabled()
     env: envs
   )
 
+  text_selection_script_test = executable('test-ephy-text-selection-script',
+    'ephy-text-selection-script-test.c',
+    dependencies: ephymain_dep,
+    c_args: test_cargs,
+  )
+  test('Text selection script test',
+       text_selection_script_test,
+       env: envs
+  )
+
+  text_selection_test = executable('test-ephy-text-selection',
+    'ephy-text-selection-test.c',
+    dependencies: ephymain_dep,
+    c_args: test_cargs,
+  )
+  test('Text selection test',
+       text_selection_test,
+       env: envs
+  )
+
   pull_refresh_script_test = executable('test-ephy-pull-refresh-script',
     'ephy-pull-refresh-script-test.c',
     dependencies: ephymain_dep,

@@ -5186,6 +5186,14 @@ msgstr "_Text auswählen …"
 msgid "Page"
 msgstr "Seite"
 
+#: embed/ephy-text-selection.c
+msgid "Selected Text"
+msgstr "Ausgewählter Text"
+
+#: embed/ephy-text-selection.c
+msgid "Search the Web"
+msgstr "Im Internet suchen"
+
 #~ msgid "The password of your Mozilla account seems to have been changed."
 #~ msgstr "Das Passwort Ihres Mozilla-Kontos scheint geändert worden zu sein."
 

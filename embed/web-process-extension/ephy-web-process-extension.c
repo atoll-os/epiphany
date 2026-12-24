@@ -1141,12 +1141,18 @@ ephy_autofill_js_get_field_value (EphyAutofillField        field,
                                         jsc_weak_value_new (cb));
 }
 
-#if HAVE_PRIEL
+/* Runs a script that talks to the browser through a message handler of that
+ * name, for the lifetime of the page. Other frames of the same site find it as
+ * @variable, the page itself cannot: it is in a world of its own. */
 static void
-install_pull_refresh (JSCContext    *js_context,
-                      WebKitWebPage *page)
+install_reporter (JSCContext    *js_context,
+                  WebKitWebPage *page,
+                  const char    *file_name,
+                  const char    *class_name,
+                  const char    *variable,
+                  const char    *handler)
 {
-  const char *path = "/org/gnome/epiphany-web-process-extension/js/pull_refresh.js";
+  g_autofree char *path = g_strconcat ("/org/gnome/epiphany-web-process-extension/js/", file_name, NULL);
   g_autofree char *uri = g_strconcat ("resource://", path, NULL);
   g_autofree char *start = NULL;
   g_autoptr (GBytes) bytes = NULL;
@@ -1159,12 +1165,11 @@ install_pull_refresh (JSCContext    *js_context,
   result = jsc_context_evaluate_with_source_uri (js_context, data, data_size, uri, 1);
   g_clear_object (&result);
 
-  start = g_strdup_printf ("new EphyPullRefresh(report => "
-                           "window.webkit.messageHandlers.pullRefresh.postMessage({ pageID: %" G_GUINT64_FORMAT ", report }));",
-                           webkit_web_page_get_id (page));
+  start = g_strdup_printf ("var %s = new %s(report => "
+                           "window.webkit.messageHandlers.%s.postMessage({ pageID: %" G_GUINT64_FORMAT ", report }));",
+                           variable, class_name, handler, webkit_web_page_get_id (page));
   result = jsc_context_evaluate (js_context, start, -1);
 }
-#endif
 
 static void
 private_script_world_window_object_cleared_cb (WebKitScriptWorld       *world,
@@ -1237,8 +1242,9 @@ private_script_world_window_object_cleared_cb (WebKitScriptWorld       *world,
   jsc_value_object_set_property (js_ephy, "_", js_function);
   g_clear_object (&js_function);
 
+  install_reporter (js_context, page, "text_selection.js", "EphyTextSelection", "ephyTextSelection", "textSelection");
 #if HAVE_PRIEL
-  install_pull_refresh (js_context, page);
+  install_reporter (js_context, page, "pull_refresh.js", "EphyPullRefresh", "ephyPullRefresh", "pullRefresh");
 #endif
 
   if (g_strcmp0 (webkit_web_page_get_uri (page), "ephy-about:overview") == 0) {
