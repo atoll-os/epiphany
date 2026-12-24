@@ -26,15 +26,19 @@
 /* What Web adds to Priel's menu sheet, which stands in for a popover menu in
  * narrow windows. */
 
-/* A menu at the pointer keeps the place of what cannot be done now. In a sheet,
- * which has to be scrolled, that only makes the way to the rest longer. */
-static GMenuModel *
-leave_out_disabled (GMenuModel *menu)
-{
-  GMenu *copy = g_menu_new ();
-  int n_items = g_menu_model_get_n_items (menu);
+static GMenuModel *leave_out_disabled (GMenuModel *menu);
 
-  for (int i = 0; i < n_items; i++) {
+static void
+items_changed_cb (GMenuModel *menu,
+                  int         position,
+                  int         removed,
+                  int         added,
+                  GMenu      *copy)
+{
+  for (int i = 0; i < removed; i++)
+    g_menu_remove (copy, position);
+
+  for (int i = position; i < position + added; i++) {
     const char *links[] = { G_MENU_LINK_SECTION, G_MENU_LINK_SUBMENU };
     g_autoptr (GMenuItem) item = g_menu_item_new_from_model (menu, i);
     g_autoptr (GVariant) action = g_menu_item_get_attribute_value (item, G_MENU_ATTRIBUTE_ACTION, NULL);
@@ -50,15 +54,28 @@ leave_out_disabled (GMenuModel *menu)
         g_menu_item_set_link (item, links[j], link_copy);
     }
 
-    g_menu_append_item (copy, item);
+    g_menu_insert_item (copy, i, item);
   }
+}
+
+/* A menu at the pointer keeps the place of what cannot be done now. In a sheet,
+ * which has to be scrolled, that only makes the way to the rest longer. The
+ * copy follows @menu, which can change while a page loads. */
+static GMenuModel *
+leave_out_disabled (GMenuModel *menu)
+{
+  GMenu *copy = g_menu_new ();
+
+  items_changed_cb (menu, 0, 0, g_menu_model_get_n_items (menu), copy);
+  g_signal_connect_object (menu, "items-changed", G_CALLBACK (items_changed_cb), copy, G_CONNECT_DEFAULT);
+  g_object_set_data_full (G_OBJECT (copy), "ephy-menu", g_object_ref (menu), g_object_unref);
 
   return G_MENU_MODEL (copy);
 }
 
 /**
  * ephy_menu_sheet_new:
- * @menu: the menu to show, as it is now
+ * @menu: the menu to show
  *
  * Creates a sheet without the items of @menu that cannot be used.
  */

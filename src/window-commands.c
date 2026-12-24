@@ -2962,6 +2962,8 @@ on_opensearch_engine_loaded (EphyOpensearchAutodiscoveryLink *autodiscovery_link
     if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
       AdwToast *toast = adw_toast_new (error->message);
 
+      /* The message has the name and the address that the page gave */
+      adw_toast_set_use_markup (toast, FALSE);
       ephy_window_add_toast (window, toast);
     }
   } else {

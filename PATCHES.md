@@ -32,12 +32,15 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | tests: Leave the web view test beside its neighbour | Atoll | carried, belongs to the web app message |
 | pull-refresh: Pull only after the page's yes | Atoll | carried, needs Priel 0.0.6 |
 | Show the menus with Priel's sheet | Atoll | carried, needs Priel; popovers without it |
+| menu-sheet: Follow the menu while open | Atoll | carried, needs Priel 0.0.7 |
+| Show names of search engines as they are | Atoll | carried; upstream's popover shows "&amp;" too (file by hand) |
 | window: Forget the link after a long press | Atoll | carried |
 | Copy text of a page with a finger | Atoll | carried, needs Priel for the sheet |
 | bookmark-properties: Fit large text in 360 px | Atoll | carried, a plain bug fix |
 | encoding-row: Shorten names that do not fit | Atoll | carried, a plain bug fix |
 | about: Center the title of the empty overview | Atoll | carried, a plain bug fix |
 | tests: Give the first downloads more time | Atoll | carried, belongs to the sheet for the downloads |
+| tests: Look longer for the memory of the bar | Atoll | carried, belongs to the sheet for the downloads |
 | text-sheet: Do without an answer of the page | Atoll | carried, belongs to the text to copy |
 | Keep the text to copy whole at half characters | Atoll | carried, belongs to the text to copy |
 | Offer no text that a page protects | Atoll | carried, belongs to the text to copy |
@@ -50,7 +53,7 @@ What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
 
 `meson test` covers the new code: `test-ephy-bottom-bars` (hiding and coming back, the site on the thin line also for
 hostile addresses, the focus of the address, what stays while typing, the swipe in both writing directions, a tab that is closed during a
-swipe), `test-ephy-tab-swipe` (closing, going back, a page that asks first, two swipes in a row, pinned tabs),
+swipe), `test-ephy-site-menu-button` (names of search engines with "&", also in the message of a failure), `test-ephy-tab-swipe` (closing, going back, a page that asks first, two swipes in a row, pinned tabs),
 `test-ephy-screen-keyboard` (which change of size is a
 keyboard), `test-ephy-downloads-sheet` (order, a download that is removed, clearing with one still running, a failed one shown twice, the bar freed while the sheet is there), `test-ephy-thumbnail` (the shape of the picture for narrow, wide and short pages), `test-ephy-web-app-toast` (what the message says and launches), `test-ephy-text-selection-script` (what a finger selects and where the ends are, in WebKit: text, fields, frames, scrolling), `test-ephy-text-selection` (the handles and the bar), `test-ephy-pull-refresh-script` (which touches a page
 leaves to the browser, in WebKit) and, with Priel, `test-ephy-menu-sheet` (what is left out, submenus, the zoom and the address, activation), `test-ephy-text-sheet` (which text belongs to what is pressed, half characters, a page that does not answer, what is copied) and `test-ephy-pull-refresh` (nothing is pulled without the page's
