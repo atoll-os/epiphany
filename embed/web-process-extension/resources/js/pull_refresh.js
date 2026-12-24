@@ -1,15 +1,15 @@
 'use strict';
 
-/* Reports whether pulling the page down may reload it: where the page is ("top" or "scrolled"),
- * and for each touch whether the page leaves the drag to the browser ("yes" or "no").
+/* Reports for each touch whether pulling the page down may reload it: "yes" when the page is at its
+ * top and leaves the drag to the browser, otherwise "no".
  *
- * The browser asks for both, so whatever is in doubt here is a "no". */
+ * The browser pulls only after a "yes", so whatever is in doubt here is a "no". */
 var EphyPullRefresh = class EphyPullRefresh {
     // A page that has just arrived at its top is often still being flicked there.
     static #REST_TIME = 300;
 
     #report;
-    #restId = 0;
+    #scrollTime = -EphyPullRefresh.#REST_TIME;
     // The answer for the touch that is on the page now. A "no" is final.
     #touchAnswer = null;
 
@@ -32,26 +32,8 @@ var EphyPullRefresh = class EphyPullRefresh {
         window.addEventListener('touchmove', event => this.#handleTouchMove(event), options);
         window.addEventListener('scroll', event => {
             if (event.target === document)
-                this.#reportPosition();
+                this.#scrollTime = performance.now();
         }, options);
-        window.addEventListener('DOMContentLoaded', () => this.#reportPosition());
-        window.addEventListener('pageshow', () => this.#reportPosition());
-    }
-
-    #isAtTop()
-    {
-        const scroller = document.scrollingElement ?? document.documentElement;
-        return scroller !== null && scroller.scrollTop <= 0;
-    }
-
-    #reportPosition()
-    {
-        clearTimeout(this.#restId);
-
-        if (this.#isAtTop())
-            this.#restId = setTimeout(() => this.#report('top'), EphyPullRefresh.#REST_TIME);
-        else
-            this.#report('scrolled');
     }
 
     #reportTouch(answer)
@@ -68,7 +50,8 @@ var EphyPullRefresh = class EphyPullRefresh {
         if (event.touches.length === 1)
             this.#touchAnswer = null;
 
-        if (event.touches.length > 1 || !this.#leavesDragToBrowser(event.composedPath())) {
+        if (event.touches.length > 1 || performance.now() - this.#scrollTime < EphyPullRefresh.#REST_TIME ||
+            !this.#leavesDragToBrowser(event.composedPath())) {
             this.#reportTouch('no');
             return;
         }

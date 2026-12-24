@@ -30,6 +30,7 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | about: Fit the list of web apps in narrow windows | Atoll | carried |
 | window: Tell when a web app was installed | Atoll | carried |
 | tests: Leave the web view test beside its neighbour | Atoll | carried, belongs to the web app message |
+| pull-refresh: Pull only after the page's yes | Atoll | carried, needs Priel 0.0.6 |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
@@ -41,6 +42,6 @@ hostile addresses, the focus of the address, what stays while typing, the swipe 
 swipe), `test-ephy-tab-swipe` (closing, going back, a page that asks first, two swipes in a row, pinned tabs),
 `test-ephy-menu-sheet` (rows, what is left out, submenus, activation), `test-ephy-screen-keyboard` (which change of size is a
 keyboard), `test-ephy-downloads-sheet` (order, a download that is removed, clearing with one still running, a failed one shown twice, the bar freed while the sheet is there), `test-ephy-thumbnail` (the shape of the picture for narrow, wide and short pages), `test-ephy-web-app-toast` (what the message says and launches), `test-ephy-pull-refresh-script` (which touches a page
-leaves to the browser, in WebKit) and, with Priel, `test-ephy-pull-refresh` (nothing is reloaded without the page's
+leaves to the browser, in WebKit) and, with Priel, `test-ephy-pull-refresh` (nothing is pulled without the page's
 yes). They call the widgets directly; touches are not part of them. "File helpers test" fails when it runs as root, with and without these commits: root can delete what the
 test expects to be protected.

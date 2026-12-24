@@ -57,8 +57,10 @@ static const PullTest pull_tests[] = {
   { "overscroll-contain", "overscroll-behavior: contain", "", "", "touch ('start'); touch ('move')", "no" },
   { "overscroll-none", "", "", "<style>html { overscroll-behavior-y: none }</style>", "touch ('start'); touch ('move')", "no" },
   { "canvas", "", "", "", "element = main.appendChild (document.createElement ('canvas')); touch ('start'); touch ('move')", "no" },
-  { "scrolled", "", "", TALL, "scrollTo (0, 200); await rest (); touch ('start'); touch ('move')", "scrolled no" },
-  { "back-at-top", "", "", TALL, "scrollTo (0, 200); await rest (); scrollTo (0, 0); await rest (); reports.push ('|'); await rest (400)", "scrolled | top" },
+  { "scrolled", "", "", TALL, "scrollTo (0, 200); await rest (400); touch ('start'); touch ('move')", "no" },
+  /* Still being flicked there, and then resting */
+  { "just-at-top", "", "", TALL, "scrollTo (0, 200); await rest (); scrollTo (0, 0); await rest (); touch ('start'); touch ('move')", "no" },
+  { "back-at-top", "", "", TALL, "scrollTo (0, 200); await rest (); scrollTo (0, 0); await rest (400); touch ('start'); touch ('move')", "yes" },
 };
 
 typedef struct {
