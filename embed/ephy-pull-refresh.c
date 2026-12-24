@@ -29,10 +29,10 @@
  * Reloads a page that is pulled down at its top.
  *
  * Only the page knows whether it is at its top and whether a drag is its own,
- * and it answers from another process. So pull_refresh.js reports twice: where
- * the page is, before any touch, and for each touch whether it may pull. The
- * first lets the gesture begin, the second can still stop it, and without a
- * "yes" for this very touch nothing is reloaded.
+ * and it answers from another process. So pull_refresh.js reports for each touch
+ * whether it may pull. The refresh view looks at its enabled property when the
+ * finger has moved far enough for a drag, and until the page said "yes" to this
+ * very touch that is FALSE: the touch then stays with the page.
  */
 
 /* The question about a form that was filled in may stop the reload */
@@ -45,8 +45,6 @@ struct _EphyPullRefresh {
   PrielRefreshView *refresh_view;
 
   gboolean active;
-  gboolean at_top;
-  gboolean allowed;
   guint reload_start_id;
 };
 
@@ -73,7 +71,7 @@ reload_start_cb (gpointer user_data)
 static void
 refresh_requested_cb (EphyPullRefresh *self)
 {
-  if (!self->allowed || !gtk_widget_activate_action (GTK_WIDGET (self), "toolbar.reload", NULL)) {
+  if (!gtk_widget_activate_action (GTK_WIDGET (self), "toolbar.reload", NULL)) {
     finish (self);
     return;
   }
@@ -86,9 +84,9 @@ static void
 load_changed_cb (EphyPullRefresh *self,
                  WebKitLoadEvent  load_event)
 {
-  /* The new page reports for itself */
+  /* The answer was that of the page before */
   if (load_event == WEBKIT_LOAD_COMMITTED)
-    self->at_top = FALSE;
+    priel_refresh_view_set_enabled (self->refresh_view, FALSE);
 
   if (load_event == WEBKIT_LOAD_COMMITTED || load_event == WEBKIT_LOAD_FINISHED)
     finish (self);
@@ -97,7 +95,7 @@ load_changed_cb (EphyPullRefresh *self,
 static void
 web_process_terminated_cb (EphyPullRefresh *self)
 {
-  self->at_top = FALSE;
+  priel_refresh_view_set_enabled (self->refresh_view, FALSE);
   finish (self);
 }
 
@@ -125,7 +123,7 @@ event_cb (EphyPullRefresh *self,
 {
   switch ((int)gdk_event_get_event_type (event)) {
     case GDK_TOUCH_BEGIN:
-      ephy_pull_refresh_begin_touch (self, gdk_touch_event_get_emulating_pointer (event));
+      ephy_pull_refresh_begin_touch (self);
       break;
     case GDK_SCROLL:
       /* A wheel says nothing before it moves, so there is no answer to wait for */
@@ -193,7 +191,6 @@ ephy_pull_refresh_init (EphyPullRefresh *self)
   adw_bin_set_child (ADW_BIN (self), GTK_WIDGET (self->refresh_view));
   gtk_widget_set_overflow (GTK_WIDGET (self), GTK_OVERFLOW_HIDDEN);
 
-  /* Before the gesture of the refresh view, which decides when the touch begins */
   controller = gtk_event_controller_legacy_new ();
   gtk_event_controller_set_propagation_phase (controller, GTK_PHASE_CAPTURE);
   g_signal_connect_swapped (controller, "event", G_CALLBACK (event_cb), self);
@@ -254,9 +251,23 @@ ephy_pull_refresh_set_active (EphyPullRefresh *self,
 }
 
 /**
+ * ephy_pull_refresh_begin_touch:
+ * @self: an #EphyPullRefresh
+ *
+ * Another finger is on the page. What the page said was about the touch before.
+ */
+void
+ephy_pull_refresh_begin_touch (EphyPullRefresh *self)
+{
+  g_assert (EPHY_IS_PULL_REFRESH (self));
+
+  priel_refresh_view_set_enabled (self->refresh_view, FALSE);
+}
+
+/**
  * ephy_pull_refresh_handle_report:
  * @self: an #EphyPullRefresh
- * @report: "top" or "scrolled" for the page, "yes" or "no" for the touch
+ * @report: "yes" or "no", whether the touch on the page may pull it
  */
 void
 ephy_pull_refresh_handle_report (EphyPullRefresh *self,
@@ -264,36 +275,7 @@ ephy_pull_refresh_handle_report (EphyPullRefresh *self,
 {
   g_assert (EPHY_IS_PULL_REFRESH (self));
 
-  if (strcmp (report, "top") == 0) {
-    self->at_top = TRUE;
-  } else if (strcmp (report, "scrolled") == 0) {
-    self->at_top = FALSE;
-  } else if (strcmp (report, "yes") == 0) {
-    self->allowed = TRUE;
-  } else {
-    self->allowed = FALSE;
-    priel_refresh_view_set_enabled (self->refresh_view, FALSE);
-  }
-}
-
-/**
- * ephy_pull_refresh_begin_touch:
- * @self: an #EphyPullRefresh
- * @is_first: whether no other finger is on the page
- *
- * Returns: whether this touch can become a pull
- */
-gboolean
-ephy_pull_refresh_begin_touch (EphyPullRefresh *self,
-                               gboolean         is_first)
-{
-  gboolean enabled;
-
-  g_assert (EPHY_IS_PULL_REFRESH (self));
-
-  self->allowed = FALSE;
-  enabled = is_first && self->active && self->at_top && !ephy_web_view_is_overview (self->web_view);
-  priel_refresh_view_set_enabled (self->refresh_view, enabled);
-
-  return enabled;
+  priel_refresh_view_set_enabled (self->refresh_view,
+                                  strcmp (report, "yes") == 0 && self->active &&
+                                  !ephy_web_view_is_overview (self->web_view));
 }

@@ -428,6 +428,21 @@ Ephy.DropdownMenu = class DropdownMenu {
     }
 };
 
+// The text of the paragraph, the list item or the like that a node is in. Nothing for what is not a text itself,
+// so that pressing the edge of a page does not mean all of it.
+Ephy.getTextAround = function(node)
+{
+    if (node.nodeType !== Node.TEXT_NODE || !node.data.trim())
+        return '';
+
+    let element = node.parentElement;
+    while (element?.parentElement && /^(inline|contents)/.test(getComputedStyle(element).display))
+        element = element.parentElement;
+
+    // Half a character ends the text on its way to C, so none may be in it, nor be left at its end.
+    return (element?.innerText ?? node.data).trim().toWellFormed().slice(0, 50000).replace(/[\uD800-\uDBFF]$/, '');
+};
+
 Ephy.getOpenSearchLinks = function()
 {
     const nodes_list = document.querySelectorAll('link[rel="search"][type="application/opensearchdescription+xml"][href][title]');

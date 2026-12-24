@@ -34,7 +34,8 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | The address and the buttons follow the finger out of the window, and come back when the page scrolls up. A line with the host stays | tap the line, Ctrl+L, or change the tab |
 | Swipe on the address for the next tab or the one before | the overview, Ctrl+Page Down |
 | Both menus in one sheet from the bottom. The button in the address shows the part for the page | F10 |
-| A long press on a link or a picture opens a sheet, with the address above | the menu of a mouse stays at the pointer |
+| A long press on a link, a picture or the page opens a sheet, with the address above. What the bar and the main menu have is not in it | the menu of a mouse stays at the pointer |
+| "Select Text…" in that sheet shows the paragraph under the finger in a text field with handles, to copy all or a part of it | select with the mouse |
 | The search in the page is at the bottom, above the address | - |
 | Entries that cannot be used now are left out of the sheets | - |
 | Swipe a tab in the overview to the side to close it. A finger that rests on it first moves it to another place | the button on the tab, Ctrl+W |
@@ -49,12 +50,16 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 For wide windows too: "Download finished" has a button that opens the file, a message tells that a web app was installed and launches it, the pictures of narrow pages keep their shape, Back and Forward are right after the bookmarks or the tab overview were closed, and a suggestion is only what is
 searched for; the icon tells it from a page.
 
+The sheets for the menus, links and pictures are Priel's `PrielMenuSheet`. Built without Priel, Web shows the popovers
+of upstream instead.
+
 The sheets fit at 150 % text size, and the swipe is mirrored for languages that are written from right to left.
 
 ## When a pull reloads
 
-A script in a world of its own, out of reach of the page, says for each touch whether it may pull. Without its yes
-nothing is reloaded, so a page without JavaScript is not reloaded by a pull either. It says no
+A script in a world of its own, out of reach of the page, says for each touch whether it may pull. Priel's view asks
+for that when the finger has moved 8 px, and without a yes by then the touch stays with the page: a map that draws
+itself never loses its drag. So a page without JavaScript is not reloaded by a pull either. The script says no
 
 - when the page was not at its top when the finger came down, or got there less than 0.3 s before: a flick to the top
   does not reload;
@@ -82,10 +87,10 @@ address is also where one searches, with umlauts and spaces.
   not the page, the bars stay. Where a page runs without JavaScript, they hide even if it is short.
 - "Copy Image" is not in the sheet: WebKit does it from its own menu only, and reading the picture in the browser's
   own process instead would put it at risk. Save the picture, or use a mouse.
-- A long press on text or in a field shows WebKit's menu at the finger as before.
-- A very fast pull, more than 8 px before the page was told about the first move, takes the touch from the page
-  before it could answer. It springs back and does not reload, unless the page already let a drag on the same place
-  through.
+- A long press in a field shows WebKit's menu at the finger as before: a sheet would close the keyboard.
+- WebKitGTK has no handles to select in the page itself, so a selection ends with the paragraph.
+- A jerk that moves more than 8 px before the page could answer does not pull. The second one on the same place does:
+  the page has let the first through.
 - An app that scrolls in one inner element, and a page with `overscroll-behavior`, can only be reloaded with the button.
 - While swiping to another tab only the address moves, not the page.
 - The address looks pressed while it is swiped.

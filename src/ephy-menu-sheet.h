@@ -20,24 +20,19 @@
 
 #pragma once
 
-#include <adwaita.h>
+#include <priel.h>
 
 G_BEGIN_DECLS
 
-#define EPHY_TYPE_MENU_SHEET (ephy_menu_sheet_get_type ())
+/* The custom items a menu can have here */
+#define EPHY_MENU_SHEET_ZOOM "zoom_level"
+#define EPHY_MENU_SHEET_ADDRESS "address"
 
-G_DECLARE_FINAL_TYPE (EphyMenuSheet, ephy_menu_sheet, EPHY, MENU_SHEET, AdwDialog)
+PrielMenuSheet *ephy_menu_sheet_new         (GMenuModel     *menu);
 
-EphyMenuSheet *ephy_menu_sheet_new              (void);
-
-void           ephy_menu_sheet_add_action_group (EphyMenuSheet *self,
-                                                 const char    *prefix,
-                                                 GActionGroup  *group);
-void           ephy_menu_sheet_set_subject      (EphyMenuSheet *self,
-                                                 const char    *title,
-                                                 const char    *address);
-void           ephy_menu_sheet_append_menu      (EphyMenuSheet *self,
-                                                 GMenuModel    *menu,
-                                                 GtkLabel      *zoom_label);
+void            ephy_menu_sheet_set_zoom    (PrielMenuSheet *sheet,
+                                             GtkLabel       *zoom_label);
+void            ephy_menu_sheet_set_address (PrielMenuSheet *sheet,
+                                             const char     *address);
 
 G_END_DECLS

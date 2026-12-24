@@ -42,7 +42,6 @@ libephymain_sources = [
   'ephy-location-controller.c',
   'ephy-location-entry.c',
   'ephy-lockdown.c',
-  'ephy-menu-sheet.c',
   'ephy-mouse-gesture-controller.c',
   'ephy-page-menu-button.c',
   'ephy-passwords-view.c',
@@ -80,6 +79,10 @@ libephymain_sources = [
   compile_schemas,
   enums
 ]
+
+if priel_dep.found()
+  libephymain_sources += ['ephy-menu-sheet.c', 'ephy-text-sheet.c']
+endif
 
 blueprints = custom_target('blueprints',
   input: files(

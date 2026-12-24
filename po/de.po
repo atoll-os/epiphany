@@ -5162,14 +5162,6 @@ msgstr "Werkzeugleisten anzeigen"
 msgid "Zoom"
 msgstr "Zoom"
 
-#: src/ephy-menu-sheet.c
-msgid "On"
-msgstr "Ein"
-
-#: src/ephy-menu-sheet.c
-msgid "Menu"
-msgstr "Menü"
-
 #: src/ephy-window.c
 msgid "Link"
 msgstr "Link"
@@ -5181,6 +5173,18 @@ msgstr "Bild"
 #: src/ephy-window.c
 msgid "Tab closed"
 msgstr "Tab geschlossen"
+
+#: src/ephy-text-sheet.c
+msgid "Text"
+msgstr "Text"
+
+#: src/ephy-window.c
+msgid "Select _Text…"
+msgstr "_Text auswählen …"
+
+#: src/ephy-window.c
+msgid "Page"
+msgstr "Seite"
 
 #~ msgid "The password of your Mozilla account seems to have been changed."
 #~ msgstr "Das Passwort Ihres Mozilla-Kontos scheint geändert worden zu sein."

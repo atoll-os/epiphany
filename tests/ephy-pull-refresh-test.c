@@ -83,6 +83,12 @@ load_changed_cb (WebKitWebView   *web_view,
     g_main_loop_quit (loop);
 }
 
+static gboolean
+can_pull (Fixture *fixture)
+{
+  return priel_refresh_view_get_enabled (fixture->view);
+}
+
 static void
 test_reload (Fixture       *fixture,
              gconstpointer  data)
@@ -90,71 +96,58 @@ test_reload (Fixture       *fixture,
   g_autoptr (GMainLoop) loop = g_main_loop_new (NULL, FALSE);
   WebKitWebView *web_view = WEBKIT_WEB_VIEW (ephy_pull_refresh_get_web_view (fixture->pull));
 
-  ephy_pull_refresh_handle_report (fixture->pull, "top");
-  g_assert_true (ephy_pull_refresh_begin_touch (fixture->pull, TRUE));
-  g_assert_true (priel_refresh_view_get_enabled (fixture->view));
-
+  ephy_pull_refresh_begin_touch (fixture->pull);
   ephy_pull_refresh_handle_report (fixture->pull, "yes");
+  g_assert_true (can_pull (fixture));
+
   release (fixture);
   g_assert_cmpint (fixture->reloads, ==, 1);
   g_assert_true (priel_refresh_view_get_refreshing (fixture->view));
 
+  /* The next page has not been asked */
   g_signal_connect (web_view, "load-changed", G_CALLBACK (load_changed_cb), loop);
   webkit_web_view_load_html (web_view, "<p>x", "http://localhost/");
   g_main_loop_run (loop);
   g_assert_false (priel_refresh_view_get_refreshing (fixture->view));
-  g_assert_false (ephy_pull_refresh_begin_touch (fixture->pull, TRUE));
+  g_assert_false (can_pull (fixture));
 }
 
 static void
 test_no_answer (Fixture       *fixture,
                 gconstpointer  data)
 {
-  ephy_pull_refresh_handle_report (fixture->pull, "top");
-  ephy_pull_refresh_begin_touch (fixture->pull, TRUE);
-  ephy_pull_refresh_handle_report (fixture->pull, "yes");
+  /* A page that says nothing, for example without JavaScript */
+  g_assert_false (can_pull (fixture));
+  ephy_pull_refresh_begin_touch (fixture->pull);
+  g_assert_false (can_pull (fixture));
 
   /* The answer was for the touch before */
-  ephy_pull_refresh_begin_touch (fixture->pull, TRUE);
-  release (fixture);
-  g_assert_cmpint (fixture->reloads, ==, 0);
-  g_assert_false (priel_refresh_view_get_refreshing (fixture->view));
+  ephy_pull_refresh_handle_report (fixture->pull, "yes");
+  ephy_pull_refresh_begin_touch (fixture->pull);
+  g_assert_false (can_pull (fixture));
 }
 
 static void
 test_refused (Fixture       *fixture,
               gconstpointer  data)
 {
-  ephy_pull_refresh_handle_report (fixture->pull, "top");
-  ephy_pull_refresh_begin_touch (fixture->pull, TRUE);
+  ephy_pull_refresh_begin_touch (fixture->pull);
   ephy_pull_refresh_handle_report (fixture->pull, "yes");
   ephy_pull_refresh_handle_report (fixture->pull, "no");
-  g_assert_false (priel_refresh_view_get_enabled (fixture->view));
-
-  release (fixture);
-  g_assert_cmpint (fixture->reloads, ==, 0);
+  g_assert_false (can_pull (fixture));
 }
 
 static void
-test_not_begun (Fixture       *fixture,
-                gconstpointer  data)
+test_wide (Fixture       *fixture,
+           gconstpointer  data)
 {
-  /* A page that says nothing, for example without JavaScript */
-  g_assert_false (ephy_pull_refresh_begin_touch (fixture->pull, TRUE));
-
-  ephy_pull_refresh_handle_report (fixture->pull, "top");
-  ephy_pull_refresh_handle_report (fixture->pull, "scrolled");
-  g_assert_false (ephy_pull_refresh_begin_touch (fixture->pull, TRUE));
-
-  /* A second finger ends what the first began */
-  ephy_pull_refresh_handle_report (fixture->pull, "top");
-  g_assert_true (ephy_pull_refresh_begin_touch (fixture->pull, TRUE));
-  g_assert_false (ephy_pull_refresh_begin_touch (fixture->pull, FALSE));
-  g_assert_false (priel_refresh_view_get_enabled (fixture->view));
-
-  /* A wide window */
+  ephy_pull_refresh_begin_touch (fixture->pull);
+  ephy_pull_refresh_handle_report (fixture->pull, "yes");
   ephy_pull_refresh_set_active (fixture->pull, FALSE);
-  g_assert_false (ephy_pull_refresh_begin_touch (fixture->pull, TRUE));
+  g_assert_false (can_pull (fixture));
+
+  ephy_pull_refresh_handle_report (fixture->pull, "yes");
+  g_assert_false (can_pull (fixture));
 }
 
 static void
@@ -169,8 +162,7 @@ test_not_reloaded (Fixture       *fixture,
 {
   g_autoptr (GMainLoop) loop = g_main_loop_new (NULL, FALSE);
 
-  ephy_pull_refresh_handle_report (fixture->pull, "top");
-  ephy_pull_refresh_begin_touch (fixture->pull, TRUE);
+  ephy_pull_refresh_begin_touch (fixture->pull);
   ephy_pull_refresh_handle_report (fixture->pull, "yes");
   release (fixture);
 
@@ -223,7 +215,7 @@ main (int   argc,
   g_test_add ("/embed/ephy-pull-refresh/reload", Fixture, NULL, set_up, test_reload, tear_down);
   g_test_add ("/embed/ephy-pull-refresh/no-answer", Fixture, NULL, set_up, test_no_answer, tear_down);
   g_test_add ("/embed/ephy-pull-refresh/refused", Fixture, NULL, set_up, test_refused, tear_down);
-  g_test_add ("/embed/ephy-pull-refresh/not-begun", Fixture, NULL, set_up, test_not_begun, tear_down);
+  g_test_add ("/embed/ephy-pull-refresh/wide", Fixture, NULL, set_up, test_wide, tear_down);
   g_test_add ("/embed/ephy-pull-refresh/not-reloaded", Fixture, NULL, set_up, test_not_reloaded, tear_down);
   g_test_add ("/embed/ephy-pull-refresh/size", Fixture, NULL, set_up, test_size, tear_down);
 

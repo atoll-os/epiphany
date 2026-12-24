@@ -114,7 +114,8 @@ set_up (Fixture       *fixture,
 {
   fixture->first = start_download ("first");
   fixture->second = start_download ("second");
-  for (int i = 0; i < 200 && ephy_downloads_manager_has_active_downloads (get_manager ()); i++)
+  /* The first one also starts WebKit's network process, which takes seconds on a busy machine */
+  for (int i = 0; i < 1000 && ephy_downloads_manager_has_active_downloads (get_manager ()); i++)
     iterate (20);
   g_assert_true (ephy_download_succeeded (fixture->first));
   g_assert_true (ephy_download_succeeded (fixture->second));

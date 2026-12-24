@@ -109,12 +109,14 @@ on_clicked (GtkWidget *button,
             gpointer   user_data)
 {
   EphySiteMenuButton *self = EPHY_SITE_MENU_BUTTON (user_data);
+#ifdef HAVE_PRIEL
   EphyWindow *window = EPHY_WINDOW (gtk_widget_get_ancestor (button, EPHY_TYPE_WINDOW));
 
   if (ephy_window_get_adaptive_mode (window) == EPHY_ADAPTIVE_MODE_NARROW) {
     ephy_window_show_menu_sheet (window, self, NULL);
     return;
   }
+#endif
 
   gtk_popover_popup (GTK_POPOVER (self->popover_menu));
 }

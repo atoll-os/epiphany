@@ -5,7 +5,9 @@ template $EphyEncodingRow: Box {
   height-request: 30;
   spacing: 8;
 
-  Label encoding_label {}
+  Label encoding_label {
+    ellipsize: end;
+  }
 
   Image selected_image {
     visible: false;

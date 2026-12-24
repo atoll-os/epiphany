@@ -39,10 +39,9 @@ EphyWebView *
 void       ephy_pull_refresh_set_active    (EphyPullRefresh *self,
                                             gboolean         active);
 
-/* What the page reports, and the steps of a touch */
+/* A touch, and what the page says about it */
+void       ephy_pull_refresh_begin_touch   (EphyPullRefresh *self);
 void       ephy_pull_refresh_handle_report (EphyPullRefresh *self,
                                             const char      *report);
-gboolean   ephy_pull_refresh_begin_touch   (EphyPullRefresh *self,
-                                            gboolean         is_first);
 
 G_END_DECLS
