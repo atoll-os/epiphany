@@ -435,6 +435,10 @@ Ephy.getTextAround = function(node)
     if (node.nodeType !== Node.TEXT_NODE || !node.data.trim())
         return '';
 
+    // The page does not want this text to be selected.
+    if (node.parentElement && getComputedStyle(node.parentElement).webkitUserSelect === 'none')
+        return '';
+
     let element = node.parentElement;
     while (element?.parentElement && /^(inline|contents)/.test(getComputedStyle(element).display))
         element = element.parentElement;

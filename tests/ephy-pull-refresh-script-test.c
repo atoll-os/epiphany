@@ -45,6 +45,8 @@ static const PullTest pull_tests[] = {
   { "start-handled", "", "", "", "touch ('start', true); touch ('move')", "no" },
   { "move-handled", "", "", "", "touch ('start'); touch ('move', true); touch ('move')", "no" },
   { "handled-before", "", "", "", "touch ('start'); touch ('move', true); await rest (); touch ('start')", "no no" },
+  /* As a long press that selects text does */
+  { "refused", "", "", "", "touch ('start'); pull.refuse (); touch ('move')", "no" },
   { "two-fingers", "", "", "", "touch ('start'); touch ('move'); await rest (); touch ('start', false, 2); touch ('move', false, 2)", "yes no" },
   { "inner-scroller", "height: 100px; overflow: auto", TALL, "", "touch ('start'); touch ('move')", "no" },
   { "inner-that-fits", "height: 100px; overflow: auto", "", "", "touch ('start'); touch ('move')", "yes" },
@@ -134,7 +136,7 @@ test_pull (gconstpointer data)
                             "    element.addEventListener ('touch' + name, event => event.preventDefault (), { once: true, passive: false });\n"
                             "  element.dispatchEvent (event);\n"
                             "};\n"
-                            "new EphyPullRefresh (report => reports.push (report));\n"
+                            "const pull = new EphyPullRefresh (report => reports.push (report));\n"
                             "%s;\n"
                             "await rest ();\n"
                             "return reports.join (' ');",

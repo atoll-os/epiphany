@@ -15,6 +15,7 @@ embed/ephy-encodings.c
 embed/ephy-find-toolbar.c
 embed/ephy-reader-handler.c
 embed/ephy-search-entry.c
+embed/ephy-text-selection.c
 embed/ephy-view-source-handler.c
 embed/ephy-web-view.c
 embed/web-process-extension/ephy-web-process-extension.c

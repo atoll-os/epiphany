@@ -40,6 +40,8 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | tests: Give the first downloads more time | Atoll | carried, belongs to the sheet for the downloads |
 | text-sheet: Do without an answer of the page | Atoll | carried, belongs to the text to copy |
 | Keep the text to copy whole at half characters | Atoll | carried, belongs to the text to copy |
+| Offer no text that a page protects | Atoll | carried, belongs to the text to copy |
+| Show handles at the ends of selected text | Atoll | carried |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
@@ -50,7 +52,7 @@ What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
 hostile addresses, the focus of the address, what stays while typing, the swipe in both writing directions, a tab that is closed during a
 swipe), `test-ephy-tab-swipe` (closing, going back, a page that asks first, two swipes in a row, pinned tabs),
 `test-ephy-screen-keyboard` (which change of size is a
-keyboard), `test-ephy-downloads-sheet` (order, a download that is removed, clearing with one still running, a failed one shown twice, the bar freed while the sheet is there), `test-ephy-thumbnail` (the shape of the picture for narrow, wide and short pages), `test-ephy-web-app-toast` (what the message says and launches), `test-ephy-pull-refresh-script` (which touches a page
+keyboard), `test-ephy-downloads-sheet` (order, a download that is removed, clearing with one still running, a failed one shown twice, the bar freed while the sheet is there), `test-ephy-thumbnail` (the shape of the picture for narrow, wide and short pages), `test-ephy-web-app-toast` (what the message says and launches), `test-ephy-text-selection-script` (what a finger selects and where the ends are, in WebKit: text, fields, frames, scrolling), `test-ephy-text-selection` (the handles and the bar), `test-ephy-pull-refresh-script` (which touches a page
 leaves to the browser, in WebKit) and, with Priel, `test-ephy-menu-sheet` (what is left out, submenus, the zoom and the address, activation), `test-ephy-text-sheet` (which text belongs to what is pressed, half characters, a page that does not answer, what is copied) and `test-ephy-pull-refresh` (nothing is pulled without the page's
 yes). They call the widgets directly; touches are not part of them. "File helpers test" fails when it runs as root, with and without these commits: root can delete what the
 test expects to be protected.

@@ -15,6 +15,7 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | find something in the menu | there are two, one behind the address |
 | close a tab | a small button; a swipe takes the tab to another place in the grid |
 | take back closing a tab | only in the menu |
+| copy a part of a text | a double tap selects a word, but there is no way to select more or less |
 | do something with a link or a picture | a small menu at the finger, with what is for the page mixed in |
 | see what the search suggests | each line ends in "— DuckDuckGo Search Suggestion", not translated, and is cut off; the text gets into the address with it |
 | search in the page | the bar is at the top |
@@ -34,8 +35,9 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | The address and the buttons follow the finger out of the window, and come back when the page scrolls up. A line with the host stays | tap the line, Ctrl+L, or change the tab |
 | Swipe on the address for the next tab or the one before | the overview, Ctrl+Page Down |
 | Both menus in one sheet from the bottom. The button in the address shows the part for the page | F10 |
-| A long press on a link, a picture or the page opens a sheet, with the address above. What the bar and the main menu have is not in it | the menu of a mouse stays at the pointer |
-| "Select Text…" in that sheet shows the paragraph under the finger in a text field with handles, to copy all or a part of it | select with the mouse |
+| Text that a finger selects has handles at both ends, and a bar to copy, select all or search, in a field also to cut and paste. A long press selects a word, and the finger may go on from there | a double tap; the menu of a mouse; Ctrl+C |
+| A long press on a link, a picture or an empty place of the page opens a sheet, with the address above. What the bar and the main menu have is not in it | the menu of a mouse stays at the pointer |
+| "Select Text…" in that sheet shows the text of a link in a text field with handles, to copy all or a part of it | select with the mouse |
 | The search in the page is at the bottom, above the address | - |
 | Entries that cannot be used now are left out of the sheets | - |
 | Swipe a tab in the overview to the side to close it. A finger that rests on it first moves it to another place | the button on the tab, Ctrl+W |
@@ -71,6 +73,21 @@ itself never loses its drag. So a page without JavaScript is not reloaded by a p
 A drag that goes sideways first is never a pull. The page keeps its size while it is pulled. If a form was filled in, Web
 asks as it does for the button.
 
+## Handles for selected text
+
+WebKitGTK makes clicks out of touches: a double tap selects a word, a long press ends in the menu. It has no handles for
+a finger, and no function to move the ends of a selection. So a script does that, in the world that the page cannot see
+or change. It says where the ends are and moves them; a widget over the page draws the handles and the bar.
+
+- They look and work as those of GTK in Atoll (`patches/gtk4`): the same size, the handle stays under the finger, an end
+  goes past the other one, and at the lower edge or above the keyboard the handles are on top of the line.
+- The text stays in the process of the page. Copy and Cut are WebKit's own commands; only the search asks for the text,
+  when its button is tapped. Nothing is logged.
+- Only a finger brings them. With a mouse or after a key everything is as before.
+- Close to an edge a dragged end scrolls the page, or the part of it that the selection started in.
+- What stays as it was: a long press on a link, a picture or a button, on text that cannot be selected, and where the
+  page handles the touch itself.
+
 ## With a keyboard open
 
 No protocol tells a window that an on-screen keyboard is open. Web takes it that one is when the window, on a device
@@ -87,8 +104,13 @@ address is also where one searches, with umlauts and spaces.
   not the page, the bars stay. Where a page runs without JavaScript, they hide even if it is short.
 - "Copy Image" is not in the sheet: WebKit does it from its own menu only, and reading the picture in the browser's
   own process instead would put it at risk. Save the picture, or use a mouse.
-- A long press in a field shows WebKit's menu at the finger as before: a sheet would close the keyboard.
-- WebKitGTK has no handles to select in the page itself, so a selection ends with the paragraph.
+- A long press in an empty field shows WebKit's menu at the finger as before: a sheet would close the keyboard.
+- In a frame of another site selected text has no handles: a script in there cannot know where in the window it is.
+- A field for an email address or a number has none, because it does not tell where its selection is.
+- `user-select: none` counts only with the prefix (`-webkit-user-select`), as for a mouse: WebKit does not know the other.
+- While the page scrolls, the handles come after the text: in a container 3 px mostly, 6 px at most, at 240 px/s.
+- In a line that mixes writing directions, the handles in a field may be off by some characters.
+- There is no magnifier as in GTK's own text fields.
 - A jerk that moves more than 8 px before the page could answer does not pull. The second one on the same place does:
   the page has let the first through.
 - An app that scrolls in one inner element, and a page with `overscroll-behavior`, can only be reloaded with the button.

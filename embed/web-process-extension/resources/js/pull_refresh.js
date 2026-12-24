@@ -36,6 +36,12 @@ var EphyPullRefresh = class EphyPullRefresh {
         }, options);
     }
 
+    // The touch turned out to be for something else.
+    refuse()
+    {
+        this.#reportTouch('no');
+    }
+
     #reportTouch(answer)
     {
         if (this.#touchAnswer === 'no' || this.#touchAnswer === answer)
