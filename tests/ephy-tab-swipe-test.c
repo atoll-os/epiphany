@@ -29,6 +29,7 @@ typedef struct {
   GtkWidget *window;
   EphyTabSwipe *swipe;
   AdwTabView *view;
+  AdwTabPage *selected;
   gboolean refuse;
   int n_asked;
 } Fixture;
@@ -67,6 +68,35 @@ find_thumbnail (GtkWidget  *widget,
   }
 
   return NULL;
+}
+
+/* While the overview opens or closes, it hides this part of the selected tab and keeps a pointer to it. It shows it
+ * again when it is done, which nothing else tells. */
+static GtkWidget *
+find_card (GtkWidget *widget)
+{
+  if (GTK_IS_OVERLAY (widget) && gtk_widget_has_css_class (widget, "card"))
+    return widget;
+
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child)) {
+    GtkWidget *found = find_card (child);
+
+    if (found)
+      return found;
+  }
+
+  return NULL;
+}
+
+static gboolean
+is_overview_done (Fixture *fixture)
+{
+  GtkWidget *thumbnail = find_thumbnail (GTK_WIDGET (fixture->swipe), fixture->selected);
+  GtkWidget *card = thumbnail ? find_card (thumbnail) : NULL;
+
+  g_assert_nonnull (card);
+
+  return gtk_widget_get_opacity (card) == 1;
 }
 
 typedef struct {
@@ -112,6 +142,14 @@ wait_for_rest (Fixture *fixture)
   gtk_widget_remove_tick_callback (GTK_WIDGET (fixture->swipe), id);
 }
 
+/* Until the overview can do without the tab that was selected */
+static void
+wait_for_overview (Fixture *fixture)
+{
+  ephy_wait_for (is_overview_done (fixture));
+  wait_for_rest (fixture);
+}
+
 static void
 set_up (Fixture       *fixture,
         gconstpointer  data)
@@ -132,8 +170,12 @@ set_up (Fixture       *fixture,
   gtk_window_set_child (GTK_WINDOW (fixture->window), GTK_WIDGET (fixture->swipe));
   gtk_window_present (GTK_WINDOW (fixture->window));
 
+  ephy_wait_for (gtk_widget_get_mapped (fixture->window) && gtk_widget_get_width (overview) > 0);
+
+  fixture->selected = adw_tab_view_get_selected_page (fixture->view);
   adw_tab_overview_set_open (ADW_TAB_OVERVIEW (overview), TRUE);
-  wait_for_rest (fixture);
+  g_assert_false (is_overview_done (fixture));
+  wait_for_overview (fixture);
 }
 
 static void

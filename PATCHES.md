@@ -47,6 +47,7 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | Show handles at the ends of selected text | Atoll | carried |
 | tests: Start Web beside a running one | Atoll | carried, belongs to the web app message |
 | tests: Wait for a state instead of a time | Atoll | carried, belongs to the changes that the tests cover |
+| tests: Wait until the tab overview is open | Atoll | carried, belongs to the swipe in the overview |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
