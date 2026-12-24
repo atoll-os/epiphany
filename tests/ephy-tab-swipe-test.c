@@ -28,9 +28,12 @@
 typedef struct {
   GtkWidget *window;
   EphyTabSwipe *swipe;
+  AdwTabOverview *overview;
   AdwTabView *view;
+  AdwTabPage *selected;
   gboolean refuse;
   int n_asked;
+  gboolean is_done;
 } Fixture;
 
 static gboolean
@@ -38,6 +41,9 @@ close_page_cb (AdwTabView *view,
                AdwTabPage *page,
                Fixture    *fixture)
 {
+  if (ephy_tab_swipe_defer_close (fixture->swipe, page))
+    return GDK_EVENT_STOP;
+
   fixture->n_asked++;
   if (!fixture->refuse)
     return GDK_EVENT_PROPAGATE;
@@ -67,6 +73,35 @@ find_thumbnail (GtkWidget  *widget,
   }
 
   return NULL;
+}
+
+/* While the overview opens or closes, it hides this part of the selected tab and keeps a pointer to it. It shows it
+ * again when it is done, which nothing else tells. */
+static GtkWidget *
+find_card (GtkWidget *widget)
+{
+  if (GTK_IS_OVERLAY (widget) && gtk_widget_has_css_class (widget, "card"))
+    return widget;
+
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child)) {
+    GtkWidget *found = find_card (child);
+
+    if (found)
+      return found;
+  }
+
+  return NULL;
+}
+
+static gboolean
+is_overview_done (Fixture *fixture)
+{
+  GtkWidget *thumbnail = find_thumbnail (GTK_WIDGET (fixture->swipe), fixture->selected);
+  GtkWidget *card = thumbnail ? find_card (thumbnail) : NULL;
+
+  g_assert_nonnull (card);
+
+  return gtk_widget_get_opacity (card) == 1;
 }
 
 typedef struct {
@@ -112,6 +147,15 @@ wait_for_rest (Fixture *fixture)
   gtk_widget_remove_tick_callback (GTK_WIDGET (fixture->swipe), id);
 }
 
+/* Until the overview can do without the tab that was selected */
+static void
+wait_for_overview (Fixture *fixture)
+{
+  ephy_wait_for (is_overview_done (fixture));
+  wait_for_rest (fixture);
+}
+
+/* The overview starts to open, and is on its way when @data is set */
 static void
 set_up (Fixture       *fixture,
         gconstpointer  data)
@@ -132,8 +176,14 @@ set_up (Fixture       *fixture,
   gtk_window_set_child (GTK_WINDOW (fixture->window), GTK_WIDGET (fixture->swipe));
   gtk_window_present (GTK_WINDOW (fixture->window));
 
-  adw_tab_overview_set_open (ADW_TAB_OVERVIEW (overview), TRUE);
-  wait_for_rest (fixture);
+  ephy_wait_for (gtk_widget_get_mapped (fixture->window) && gtk_widget_get_width (overview) > 0);
+
+  fixture->overview = ADW_TAB_OVERVIEW (overview);
+  fixture->selected = adw_tab_view_get_selected_page (fixture->view);
+  adw_tab_overview_set_open (fixture->overview, TRUE);
+  g_assert_false (is_overview_done (fixture));
+  if (!data)
+    wait_for_overview (fixture);
 }
 
 static void
@@ -226,10 +276,107 @@ test_pinned (Fixture       *fixture,
   g_assert_null (swipe (fixture, page, TRUE));
 }
 
+static void
+page_detached_cb (AdwTabView *view,
+                  AdwTabPage *page,
+                  int         position,
+                  Fixture    *fixture)
+{
+  if (page != fixture->selected)
+    return;
+
+  g_assert_true (fixture->is_done);
+  fixture->selected = NULL;
+}
+
+static void
+opacity_changed_cb (GtkWidget  *card,
+                    GParamSpec *pspec,
+                    Fixture    *fixture)
+{
+  fixture->is_done = gtk_widget_get_opacity (card) == 1;
+}
+
+/* The button on the tab, a key or the page itself close it when the overview has only started to move */
+static void
+test_close_while_opening (Fixture       *fixture,
+                          gconstpointer  data)
+{
+  g_signal_connect (find_card (find_thumbnail (GTK_WIDGET (fixture->swipe), fixture->selected)),
+                    "notify::opacity", G_CALLBACK (opacity_changed_cb), fixture);
+  g_signal_connect (fixture->view, "page-detached", G_CALLBACK (page_detached_cb), fixture);
+
+  adw_tab_view_close_page (fixture->view, fixture->selected);
+  /* Asking twice closes only this one */
+  adw_tab_view_close_page (fixture->view, fixture->selected);
+  g_assert_cmpint (adw_tab_view_get_n_pages (fixture->view), ==, 3);
+
+  ephy_wait_for (!fixture->selected);
+  g_assert_cmpint (fixture->n_asked, ==, 1);
+  g_assert_cmpint (adw_tab_view_get_n_pages (fixture->view), ==, 2);
+}
+
+static void
+test_close_while_closing (Fixture       *fixture,
+                          gconstpointer  data)
+{
+  adw_tab_overview_set_open (fixture->overview, FALSE);
+  g_assert_false (is_overview_done (fixture));
+  test_close_while_opening (fixture, data);
+}
+
+/* Opened and closed again in one go: the time starts anew */
+static void
+test_close_while_turning (Fixture       *fixture,
+                          gconstpointer  data)
+{
+  gint64 end = g_get_monotonic_time () + 200 * 1000;
+
+  while (g_get_monotonic_time () < end)
+    g_main_context_iteration (NULL, FALSE);
+
+  adw_tab_overview_set_open (fixture->overview, FALSE);
+  test_close_while_opening (fixture, data);
+}
+
+static void
+test_swipe_while_opening (Fixture       *fixture,
+                          gconstpointer  data)
+{
+  ephy_wait_for (gtk_widget_get_width (find_thumbnail (GTK_WIDGET (fixture->swipe), fixture->selected)) > 0);
+  g_assert_false (is_overview_done (fixture));
+  g_assert_null (swipe (fixture, fixture->selected, TRUE));
+
+  /* The same tab can be swiped away later */
+  wait_for_overview (fixture);
+  while (!swipe (fixture, fixture->selected, TRUE))
+    g_main_context_iteration (NULL, TRUE);
+  ephy_wait_for (adw_tab_view_get_n_pages (fixture->view) == 2);
+}
+
+/* The window goes away while a tab waits */
+static void
+test_gone_while_opening (Fixture       *fixture,
+                         gconstpointer  data)
+{
+  adw_tab_view_close_page (fixture->view, fixture->selected);
+  gtk_widget_set_visible (fixture->window, FALSE);
+  while (g_main_context_iteration (NULL, FALSE));
+  g_assert_cmpint (fixture->n_asked, ==, 0);
+  g_assert_cmpint (adw_tab_view_get_n_pages (fixture->view), ==, 3);
+
+  /* It can be closed when it is back */
+  adw_tab_view_close_page (fixture->view, fixture->selected);
+  g_assert_cmpint (fixture->n_asked, ==, 1);
+  g_assert_cmpint (adw_tab_view_get_n_pages (fixture->view), ==, 2);
+}
+
 int
 main (int   argc,
       char *argv[])
 {
+  gpointer moving = GINT_TO_POINTER (TRUE);
+
   gtk_test_init (&argc, &argv);
   adw_init ();
 
@@ -238,6 +385,11 @@ main (int   argc,
   g_test_add ("/src/ephy-tab-swipe/refused", Fixture, NULL, set_up, test_refused, tear_down);
   g_test_add ("/src/ephy-tab-swipe/two-in-a-row", Fixture, NULL, set_up, test_two_in_a_row, tear_down);
   g_test_add ("/src/ephy-tab-swipe/pinned", Fixture, NULL, set_up, test_pinned, tear_down);
+  g_test_add ("/src/ephy-tab-swipe/close-while-opening", Fixture, moving, set_up, test_close_while_opening, tear_down);
+  g_test_add ("/src/ephy-tab-swipe/close-while-closing", Fixture, NULL, set_up, test_close_while_closing, tear_down);
+  g_test_add ("/src/ephy-tab-swipe/close-while-turning", Fixture, moving, set_up, test_close_while_turning, tear_down);
+  g_test_add ("/src/ephy-tab-swipe/swipe-while-opening", Fixture, moving, set_up, test_swipe_while_opening, tear_down);
+  g_test_add ("/src/ephy-tab-swipe/gone-while-opening", Fixture, moving, set_up, test_gone_while_opening, tear_down);
 
   return g_test_run ();
 }

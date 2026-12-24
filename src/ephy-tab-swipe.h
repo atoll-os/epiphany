@@ -33,6 +33,9 @@ EphyTabSwipe *ephy_tab_swipe_new         (AdwTabOverview *overview);
 void          ephy_tab_swipe_set_enabled (EphyTabSwipe   *self,
                                           gboolean        enabled);
 
+gboolean      ephy_tab_swipe_defer_close (EphyTabSwipe   *self,
+                                          AdwTabPage     *page);
+
 /* The steps of a finger that moves a tab sideways */
 gboolean      ephy_tab_swipe_begin       (EphyTabSwipe   *self,
                                           double          x,
