@@ -26,6 +26,7 @@
 #include "ephy-downloads-manager.h"
 #include "ephy-file-helpers.h"
 #include "ephy-shell.h"
+#include "ephy-wait.h"
 
 #include <libsoup/soup.h>
 
@@ -60,17 +61,6 @@ server_cb (SoupServer        *soup_server,
     soup_message_headers_set_encoding (soup_server_message_get_response_headers (message), SOUP_ENCODING_CHUNKED);
   else
     soup_message_body_complete (soup_server_message_get_response_body (message));
-}
-
-static void
-iterate (guint milliseconds)
-{
-  gint64 end = g_get_monotonic_time () + milliseconds * 1000;
-
-  while (g_get_monotonic_time () < end) {
-    if (!g_main_context_iteration (NULL, FALSE))
-      g_usleep (1000);
-  }
 }
 
 static EphyDownload *
@@ -114,9 +104,7 @@ set_up (Fixture       *fixture,
 {
   fixture->first = start_download ("first");
   fixture->second = start_download ("second");
-  /* The first one also starts WebKit's network process, which takes seconds on a busy machine */
-  for (int i = 0; i < 1000 && ephy_downloads_manager_has_active_downloads (get_manager ()); i++)
-    iterate (20);
+  ephy_wait_for (!ephy_downloads_manager_has_active_downloads (get_manager ()));
   g_assert_true (ephy_download_succeeded (fixture->first));
   g_assert_true (ephy_download_succeeded (fixture->second));
 
@@ -127,7 +115,7 @@ set_up (Fixture       *fixture,
   fixture->sheet = ephy_downloads_sheet_new ();
   g_object_add_weak_pointer (G_OBJECT (fixture->sheet), (gpointer *)&fixture->sheet);
   adw_dialog_present (fixture->sheet, fixture->window);
-  iterate (500);
+  ephy_wait_for (gtk_widget_get_mapped (GTK_WIDGET (fixture->sheet)));
 }
 
 static void
@@ -172,8 +160,7 @@ test_remove (Fixture       *fixture,
 
   /* Nothing is left to show */
   ephy_downloads_manager_remove_download (get_manager (), fixture->first);
-  iterate (1000);
-  g_assert_null (fixture->sheet);
+  ephy_wait_for (!fixture->sheet);
 }
 
 static GtkWidget *
@@ -209,7 +196,7 @@ test_clear (Fixture       *fixture,
   g_assert_false (gtk_widget_get_sensitive (button));
 
   ephy_download_cancel (slow);
-  iterate (300);
+  ephy_wait_for (!ephy_download_is_active (slow));
 }
 
 static void
@@ -223,8 +210,7 @@ test_failed (Fixture       *fixture,
 
   ephy_download_disable_desktop_notification (failed);
   ephy_downloads_manager_add_download (get_manager (), failed);
-  for (int i = 0; i < 200 && ephy_download_is_active (failed); i++)
-    iterate (20);
+  ephy_wait_for (!ephy_download_is_active (failed));
   g_assert_true (ephy_download_failed (failed, &error));
   copy = g_error_copy (error);
 
@@ -238,29 +224,20 @@ test_failed (Fixture       *fixture,
   }
 }
 
-/* Fills memory of all the sizes that something of at least @size bytes may have had. Returns the block with @address.
- * That place may be part of a larger free one by now, so it can take a few rounds. */
-static guchar *
-reuse_memory (GPtrArray *blocks,
-              gsize      size,
-              gpointer   address)
+/* The field of @object that has @value */
+static gpointer *
+find_field (gpointer object,
+            gpointer value)
 {
-  guchar *found = NULL;
+  GTypeQuery query;
 
-  for (int round = 0; round < 30 && !found; round++) {
-    for (gsize n = size; n < size + 2048; n += 16) {
-      for (int i = 0; i < 8; i++) {
-        guchar *block = g_malloc (n);
-
-        memset (block, 0xaa, n);
-        g_ptr_array_add (blocks, block);
-        if ((guchar *)address >= block && (guchar *)address + size <= block + n)
-          found = block;
-      }
-    }
+  g_type_query (G_OBJECT_TYPE (object), &query);
+  for (guint i = 0; i < query.instance_size / sizeof (gpointer); i++) {
+    if (((gpointer *)object)[i] == value)
+      return (gpointer *)object + i;
   }
 
-  return found;
+  return NULL;
 }
 
 static void
@@ -270,42 +247,43 @@ test_action_bar (Fixture       *fixture,
   EphyWindow *ephy_window = ephy_window_new ();
   EphyActionBar *bar = ephy_action_bar_new (ephy_window);
   GtkWidget *window = adw_window_new ();
-  g_autoptr (GPtrArray) blocks = g_ptr_array_new_with_free_func (g_free);
   g_autoptr (GListModel) dialogs = NULL;
-  gpointer address = bar;
   AdwDialog *sheet;
-  GTypeQuery query;
+  gpointer *field;
 
   gtk_window_set_default_size (GTK_WINDOW (window), 360, 600);
-  adw_window_set_content (ADW_WINDOW (window), GTK_WIDGET (bar));
+  adw_window_set_content (ADW_WINDOW (window), GTK_WIDGET (g_object_ref (bar)));
   gtk_window_present (GTK_WINDOW (window));
-  iterate (300);
+  ephy_wait_for (gtk_widget_get_mapped (GTK_WIDGET (bar)));
 
   /* Asking twice shows one sheet */
   g_signal_emit_by_name (get_manager (), "show-downloads", NULL);
-  iterate (300);
+  sheet = adw_window_get_visible_dialog (ADW_WINDOW (window));
+  g_assert_true (EPHY_IS_DOWNLOADS_SHEET (sheet));
+  ephy_wait_for (gtk_widget_get_mapped (GTK_WIDGET (sheet)));
   g_signal_emit_by_name (get_manager (), "show-downloads", NULL);
   dialogs = adw_window_get_dialogs (ADW_WINDOW (window));
   g_assert_cmpuint (g_list_model_get_n_items (dialogs), ==, 1);
-  sheet = g_object_ref (adw_window_get_visible_dialog (ADW_WINDOW (window)));
-  g_assert_true (EPHY_IS_DOWNLOADS_SHEET (sheet));
+  g_clear_object (&dialogs);
   g_object_add_weak_pointer (G_OBJECT (sheet), (gpointer *)&sheet);
 
-  /* The bar goes first: the sheet must not write to where it was */
-  g_object_add_weak_pointer (G_OBJECT (bar), (gpointer *)&bar);
+  /* The bar goes first: the sheet must not write to it any more. The test keeps the memory of the bar, so that it
+   * can look there, and puts something into the field that the sheet would clear. */
+  field = find_field (bar, sheet);
+  g_assert_nonnull (field);
   adw_window_set_content (ADW_WINDOW (window), NULL);
-  g_assert_null (bar);
-  g_type_query (EPHY_TYPE_ACTION_BAR, &query);
-  g_assert_nonnull (reuse_memory (blocks, query.instance_size, address));
+  g_object_run_dispose (G_OBJECT (bar));
+  g_assert_null (*field);
+  *field = window;
 
-  g_clear_object (&dialogs);
   gtk_window_destroy (GTK_WINDOW (window));
-  iterate (300);
-  g_object_unref (sheet);
-  g_assert_null (sheet);
-  for (guint i = 0; i < query.instance_size; i++)
-    g_assert_cmphex (((guchar *)address)[i], ==, 0xaa);
+  ephy_wait_for (!sheet);
+  g_assert_true (*field == window);
 
+  *field = NULL;
+  g_object_add_weak_pointer (G_OBJECT (bar), (gpointer *)&bar);
+  g_object_unref (bar);
+  g_assert_null (bar);
   gtk_window_destroy (GTK_WINDOW (ephy_window));
 }
 

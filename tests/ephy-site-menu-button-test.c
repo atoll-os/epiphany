@@ -26,6 +26,7 @@
 #include "ephy-opensearch-autodiscovery-link.h"
 #include "ephy-shell.h"
 #include "ephy-site-menu-button.h"
+#include "ephy-wait.h"
 #include "ephy-window.h"
 
 static GtkWidget *
@@ -171,18 +172,13 @@ test_failure (void)
   const char *engine[] = { "Tide & <b>Time</b>", "http://127.0.0.1:1/tide.xml", NULL };
   EphyWindow *window = ephy_window_new ();
   GActionGroup *actions = ephy_window_get_action_group (window, "win");
-  gint64 end = g_get_monotonic_time () + 10 * G_USEC_PER_SEC;
   GtkWidget *label = NULL;
 
   ephy_shell_new_tab (ephy_shell_get_default (), window, NULL, EPHY_NEW_TAB_JUMP);
   g_simple_action_set_enabled (G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (actions), "add-search-engine")), TRUE);
   g_action_group_activate_action (actions, "add-search-engine", g_variant_new_strv (engine, -1));
 
-  while (!(label = find_label (GTK_WIDGET (window), "Tide & <b>Time</b>")) && g_get_monotonic_time () < end) {
-    if (!g_main_context_iteration (NULL, FALSE))
-      g_usleep (1000);
-  }
-  g_assert_nonnull (label);
+  ephy_wait_for ((label = find_label (GTK_WIDGET (window), "Tide & <b>Time</b>")));
   g_assert_false (gtk_label_get_use_markup (GTK_LABEL (label)));
 
   gtk_window_destroy (GTK_WINDOW (window));
@@ -203,6 +199,9 @@ main (int   argc,
     g_error ("Something wrong happened with ephy_file_helpers_init()");
 
   _ephy_shell_create_instance (EPHY_EMBED_SHELL_MODE_BROWSER);
+  /* Tests run at the same time on one bus. The second would be a remote instance, without the actions that a window needs */
+  g_application_set_flags (G_APPLICATION (ephy_embed_shell_get_default ()),
+                           g_application_get_flags (G_APPLICATION (ephy_embed_shell_get_default ())) | G_APPLICATION_NON_UNIQUE);
   g_assert_true (g_application_register (G_APPLICATION (ephy_embed_shell_get_default ()), NULL, NULL));
 
   g_test_add_func ("/src/ephy-site-menu-button/one-engine", test_one_engine);
