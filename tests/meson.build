@@ -282,6 +282,17 @@ if get_option('unit_tests').enabled()
     )
   endif
 
+  site_menu_button_test = executable('test-ephy-site-menu-button',
+    'ephy-site-menu-button-test.c',
+    resources,
+    dependencies: ephymain_dep,
+    c_args: test_cargs,
+  )
+  test('Site menu button test',
+       site_menu_button_test,
+       env: envs
+  )
+
   web_app_toast_test = executable('test-ephy-web-app-toast',
     'ephy-web-app-toast-test.c',
     resources,
