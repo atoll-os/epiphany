@@ -126,6 +126,32 @@ shows (PrielMenuSheet *sheet,
   return row && gtk_widget_get_visible (row);
 }
 
+/* Where a row is in its list */
+static int
+get_top (PrielMenuSheet *sheet,
+         const char     *title)
+{
+  GtkWidget *row = find_row (adw_dialog_get_child (ADW_DIALOG (sheet)), title);
+
+  g_assert_nonnull (row);
+
+  return gtk_list_box_row_get_index (GTK_LIST_BOX_ROW (row));
+}
+
+/* The sheet may follow its menu a little later */
+static void
+wait_for_row (PrielMenuSheet *sheet,
+              const char     *title)
+{
+  gint64 end = g_get_monotonic_time () + 5 * G_USEC_PER_SEC;
+
+  while (!shows (sheet, title) && g_get_monotonic_time () < end) {
+    if (!g_main_context_iteration (NULL, FALSE))
+      g_usleep (1000);
+  }
+  g_assert_true (shows (sheet, title));
+}
+
 static GtkWidget *
 find_label (GtkWidget  *widget,
             const char *text)
@@ -185,6 +211,52 @@ test_submenu (void)
   gtk_window_destroy (GTK_WINDOW (window));
 }
 
+/* The menu of a page changes while the page loads */
+static void
+test_change (void)
+{
+  GtkWidget *window = create_window ();
+  g_autoptr (GSimpleActionGroup) group = g_simple_action_group_new ();
+  g_autoptr (GMenu) menu = g_menu_new ();
+  g_autoptr (GMenu) section = g_menu_new ();
+  g_autoptr (GMenu) late = g_menu_new ();
+  PrielMenuSheet *sheet;
+
+  g_action_map_add_action_entries (G_ACTION_MAP (group), entries, G_N_ELEMENTS (entries), NULL);
+  g_simple_action_set_enabled (G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (group), "off")), FALSE);
+  g_menu_append (section, "First", "tab.plain");
+  g_menu_append (section, "Old", "tab.plain");
+  g_menu_append (section, "Last", "tab.plain");
+  g_menu_append_section (menu, NULL, G_MENU_MODEL (section));
+
+  sheet = ephy_menu_sheet_new (G_MENU_MODEL (menu));
+  priel_menu_sheet_add_action_group (sheet, "tab", G_ACTION_GROUP (group));
+  adw_dialog_present (ADW_DIALOG (sheet), window);
+  g_assert_true (shows (sheet, "Old"));
+
+  g_menu_remove (section, 1);
+  g_menu_insert (section, 1, "Tide & <b>Time</b>", "tab.plain");
+  g_menu_insert (section, 1, "Off", "tab.off");
+  g_menu_append (late, "Late", "tab.plain");
+  g_menu_append_section (menu, NULL, G_MENU_MODEL (late));
+
+  wait_for_row (sheet, "Late");
+  g_assert_false (shows (sheet, "Old"));
+  g_assert_false (shows (sheet, "Off"));
+  g_assert_true (shows (sheet, "First"));
+  g_assert_cmpint (get_top (sheet, "First"), <, get_top (sheet, "Tide & <b>Time</b>"));
+  g_assert_cmpint (get_top (sheet, "Tide & <b>Time</b>"), <, get_top (sheet, "Last"));
+  g_assert_nonnull (find_label (adw_dialog_get_child (ADW_DIALOG (sheet)), "Tide & <b>Time</b>"));
+
+  /* A menu that was added follows as well */
+  g_menu_append (late, "Later", "tab.plain");
+  wait_for_row (sheet, "Later");
+
+  /* The menu is still used when the sheet is gone */
+  gtk_window_destroy (GTK_WINDOW (window));
+  g_menu_remove_all (section);
+}
+
 static void
 test_custom (void)
 {
@@ -233,6 +305,7 @@ main (int   argc,
 
   g_test_add_func ("/src/ephy-menu-sheet/rows", test_rows);
   g_test_add_func ("/src/ephy-menu-sheet/submenu", test_submenu);
+  g_test_add_func ("/src/ephy-menu-sheet/change", test_change);
   g_test_add_func ("/src/ephy-menu-sheet/custom", test_custom);
   g_test_add_func ("/src/ephy-menu-sheet/activate", test_activate);
 
