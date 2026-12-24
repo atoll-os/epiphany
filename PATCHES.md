@@ -40,6 +40,7 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | tests: Give the first downloads more time | Atoll | carried, belongs to the sheet for the downloads |
 | text-sheet: Do without an answer of the page | Atoll | carried, belongs to the text to copy |
 | Keep the text to copy whole at half characters | Atoll | carried, belongs to the text to copy |
+| Offer no text that a page protects | Atoll | carried, belongs to the text to copy |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).

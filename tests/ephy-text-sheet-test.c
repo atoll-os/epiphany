@@ -38,6 +38,7 @@ static const TextTest text_tests[] = {
   { "cell", "<table><tr><td id=a>First<td>Second</table>", "a.firstChild", "First" },
   { "hidden", "<p id=a>High tide<span hidden> hidden</span>", "a.firstChild", "High tide" },
   { "only-text", "High tide", "document.body.firstChild", "High tide" },
+  { "protected", "<p id=a style='-webkit-user-select: none'>High tide", "a.firstChild", "" },
   /* The edge of a page is not all of its text */
   { "edge", "<p>High tide", "document.body", "" },
   { "space", "<div id=a> <p>High tide</p></div>", "a.firstChild", "" },
