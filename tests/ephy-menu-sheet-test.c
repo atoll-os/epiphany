@@ -41,8 +41,6 @@ static const GActionEntry entries[] = {
   { "plain", activate_cb },
   { "target", activate_cb, "s" },
   { "off", activate_cb },
-  { "gone", activate_cb },
-  { "checked", activate_cb, NULL, "true" },
 };
 
 static GtkWidget *
@@ -63,64 +61,86 @@ find_row (GtkWidget  *widget,
   return NULL;
 }
 
-static EphyMenuSheet *
-create_sheet (GtkLabel *zoom_label)
+/* What a tap does */
+static void
+activate_row (GtkWidget *row)
 {
-  EphyMenuSheet *sheet = g_object_ref_sink (ephy_menu_sheet_new ());
-  g_autoptr (GSimpleActionGroup) group = g_simple_action_group_new ();
+  g_signal_emit_by_name (row, "activate");
+}
+
+static GtkWidget *
+create_window (void)
+{
+  GtkWidget *window = adw_window_new ();
+
+  gtk_window_set_default_size (GTK_WINDOW (window), 360, 600);
+  adw_window_set_content (ADW_WINDOW (window), gtk_label_new ("page"));
+  gtk_window_present (GTK_WINDOW (window));
+
+  return window;
+}
+
+static PrielMenuSheet *
+present_sheet (GtkWidget          *window,
+               GSimpleActionGroup *group)
+{
+  PrielMenuSheet *sheet;
   g_autoptr (GMenu) menu = g_menu_new ();
   g_autoptr (GMenu) section = g_menu_new ();
   g_autoptr (GMenu) submenu = g_menu_new ();
-  g_autoptr (GMenuItem) gone = g_menu_item_new ("Gone", "win.gone");
+  g_autoptr (GMenuItem) address = g_menu_item_new (NULL, NULL);
   g_autoptr (GMenuItem) zoom = g_menu_item_new (NULL, NULL);
+  g_autoptr (GtkWidget) zoom_label = g_object_ref_sink (gtk_label_new ("130%"));
 
   g_action_map_add_action_entries (G_ACTION_MAP (group), entries, G_N_ELEMENTS (entries), NULL);
   g_simple_action_set_enabled (G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (group), "off")), FALSE);
-  g_simple_action_set_enabled (G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (group), "gone")), FALSE);
 
-  g_menu_item_set_attribute (zoom, "custom", "s", "zoom_level");
+  g_menu_item_set_attribute (address, "custom", "s", EPHY_MENU_SHEET_ADDRESS);
+  g_menu_append_item (menu, address);
+  g_menu_item_set_attribute (zoom, "custom", "s", EPHY_MENU_SHEET_ZOOM);
   g_menu_append_item (menu, zoom);
-  g_menu_append (section, "_Plain", "win.plain");
-  g_menu_append (section, "Target", "win.target::target");
-  g_menu_append (section, "Off", "win.off");
+  g_menu_append (section, "_Plain", "tab.plain");
+  g_menu_append (section, "Target", "tab.target::target");
+  g_menu_append (section, "Off", "tab.off");
   g_menu_append (section, "Unknown", "nowhere.unknown");
-  g_menu_append (section, "Checked", "win.checked");
-  g_menu_item_set_attribute (gone, "hidden-when", "s", "action-disabled");
-  g_menu_append_item (section, gone);
   g_menu_append_section (menu, NULL, G_MENU_MODEL (section));
-  g_menu_append (submenu, "Inside", "win.plain");
+  g_menu_append (submenu, "Inside", "tab.plain");
+  g_menu_append (submenu, "Off inside", "tab.off");
   g_menu_append_submenu (menu, "More", G_MENU_MODEL (submenu));
 
-  ephy_menu_sheet_add_action_group (sheet, "win", G_ACTION_GROUP (group));
-  ephy_menu_sheet_append_menu (sheet, G_MENU_MODEL (menu), zoom_label);
+  sheet = ephy_menu_sheet_new (G_MENU_MODEL (menu));
+  ephy_menu_sheet_set_zoom (sheet, GTK_LABEL (zoom_label));
+  ephy_menu_sheet_set_address (sheet, "example.org/tide");
+  priel_menu_sheet_add_action_group (sheet, "tab", G_ACTION_GROUP (group));
+  adw_dialog_present (ADW_DIALOG (sheet), window);
 
   return sheet;
 }
 
-static void
-test_rows (void)
+static gboolean
+shows (PrielMenuSheet *sheet,
+       const char     *title)
 {
-  g_autoptr (GtkWidget) zoom_label = g_object_ref_sink (gtk_label_new ("100%"));
-  g_autoptr (EphyMenuSheet) sheet = create_sheet (GTK_LABEL (zoom_label));
-  GtkWidget *widget = adw_dialog_get_child (ADW_DIALOG (sheet));
+  GtkWidget *row = find_row (adw_dialog_get_child (ADW_DIALOG (sheet)), title);
 
-  g_assert_nonnull (find_row (widget, "_Plain"));
-  g_assert_null (find_row (widget, "Off"));
-  g_assert_null (find_row (widget, "Unknown"));
-  g_assert_null (find_row (widget, "Gone"));
-  g_assert_nonnull (find_row (widget, "Zoom"));
-  g_assert_nonnull (find_row (widget, "More"));
-
-  /* On a page of its own */
-  g_assert_null (find_row (widget, "Inside"));
+  return row && gtk_widget_get_visible (row);
 }
 
-static void
-test_no_zoom (void)
+static GtkWidget *
+find_label (GtkWidget  *widget,
+            const char *text)
 {
-  g_autoptr (EphyMenuSheet) sheet = create_sheet (NULL);
+  if (GTK_IS_LABEL (widget) && g_strcmp0 (gtk_label_get_text (GTK_LABEL (widget)), text) == 0)
+    return widget;
 
-  g_assert_null (find_row (adw_dialog_get_child (ADW_DIALOG (sheet)), "Zoom"));
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child)) {
+    GtkWidget *label = find_label (child, text);
+
+    if (label)
+      return label;
+  }
+
+  return NULL;
 }
 
 static void
@@ -130,28 +150,75 @@ closed_cb (gboolean *closed)
 }
 
 static void
+test_rows (void)
+{
+  GtkWidget *window = create_window ();
+  g_autoptr (GSimpleActionGroup) group = g_simple_action_group_new ();
+  PrielMenuSheet *sheet = present_sheet (window, group);
+
+  g_assert_true (shows (sheet, "_Plain"));
+  g_assert_true (shows (sheet, "Target"));
+  g_assert_false (shows (sheet, "Off"));
+  g_assert_false (shows (sheet, "Unknown"));
+
+  g_simple_action_set_enabled (G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (group), "off")), TRUE);
+  g_assert_true (shows (sheet, "Off"));
+
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
+static void
+test_submenu (void)
+{
+  GtkWidget *window = create_window ();
+  g_autoptr (GSimpleActionGroup) group = g_simple_action_group_new ();
+  PrielMenuSheet *sheet = present_sheet (window, group);
+
+  /* On a page of its own */
+  g_assert_false (shows (sheet, "Inside"));
+  g_assert_true (shows (sheet, "More"));
+
+  activate_row (find_row (adw_dialog_get_child (ADW_DIALOG (sheet)), "More"));
+  g_assert_true (shows (sheet, "Inside"));
+  g_assert_false (shows (sheet, "Off inside"));
+
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
+static void
+test_custom (void)
+{
+  GtkWidget *window = create_window ();
+  g_autoptr (GSimpleActionGroup) group = g_simple_action_group_new ();
+  PrielMenuSheet *sheet = present_sheet (window, group);
+  GtkWidget *content = adw_dialog_get_child (ADW_DIALOG (sheet));
+
+  g_assert_true (shows (sheet, "Zoom"));
+  g_assert_nonnull (find_label (content, "130%"));
+  g_assert_nonnull (find_label (content, "example.org/tide"));
+
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
+static void
 test_activate (void)
 {
   const char *titles[] = { "_Plain", "Target" };
-  GtkWidget *window = adw_window_new ();
-
-  gtk_window_set_default_size (GTK_WINDOW (window), 360, 600);
-  adw_window_set_content (ADW_WINDOW (window), gtk_label_new ("page"));
-  gtk_window_present (GTK_WINDOW (window));
+  GtkWidget *window = create_window ();
 
   activated = 0;
 
   for (guint i = 0; i < G_N_ELEMENTS (titles); i++) {
-    g_autoptr (EphyMenuSheet) sheet = create_sheet (NULL);
+    g_autoptr (GSimpleActionGroup) group = g_simple_action_group_new ();
+    PrielMenuSheet *sheet = present_sheet (window, group);
     gboolean closed = FALSE;
 
     g_signal_connect_swapped (sheet, "closed", G_CALLBACK (closed_cb), &closed);
-    adw_dialog_present (ADW_DIALOG (sheet), window);
-    adw_action_row_activate (ADW_ACTION_ROW (find_row (adw_dialog_get_child (ADW_DIALOG (sheet)), titles[i])));
-    g_assert_cmpint (activated, ==, i + 1);
+    activate_row (find_row (adw_dialog_get_child (ADW_DIALOG (sheet)), titles[i]));
 
     while (!closed)
       g_main_context_iteration (NULL, TRUE);
+    g_assert_cmpint (activated, ==, i + 1);
   }
 
   gtk_window_destroy (GTK_WINDOW (window));
@@ -165,7 +232,8 @@ main (int   argc,
   adw_init ();
 
   g_test_add_func ("/src/ephy-menu-sheet/rows", test_rows);
-  g_test_add_func ("/src/ephy-menu-sheet/no-zoom", test_no_zoom);
+  g_test_add_func ("/src/ephy-menu-sheet/submenu", test_submenu);
+  g_test_add_func ("/src/ephy-menu-sheet/custom", test_custom);
   g_test_add_func ("/src/ephy-menu-sheet/activate", test_activate);
 
   return g_test_run ();

@@ -93,16 +93,6 @@ if get_option('unit_tests').enabled()
        env: envs
   )
 
-  menu_sheet_test = executable('test-ephy-menu-sheet',
-    'ephy-menu-sheet-test.c',
-    dependencies: ephymain_dep,
-    c_args: test_cargs,
-  )
-  test('Menu sheet test',
-       menu_sheet_test,
-       env: envs
-  )
-
   file_helpers_test = executable('test-ephy-file-helpers',
     'ephy-file-helpers-test.c',
     dependencies: ephymain_dep,
@@ -261,6 +251,16 @@ if get_option('unit_tests').enabled()
   )
 
   if priel_dep.found()
+    menu_sheet_test = executable('test-ephy-menu-sheet',
+      'ephy-menu-sheet-test.c',
+      dependencies: ephymain_dep,
+      c_args: test_cargs,
+    )
+    test('Menu sheet test',
+         menu_sheet_test,
+         env: envs
+    )
+
     pull_refresh_test = executable('test-ephy-pull-refresh',
       'ephy-pull-refresh-test.c',
       dependencies: ephymain_dep,

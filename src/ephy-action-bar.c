@@ -19,6 +19,7 @@
  *  along with Epiphany.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "config.h"
 #include "ephy-action-bar.h"
 
 #include "ephy-downloads-paintable.h"
@@ -626,8 +627,12 @@ ephy_action_bar_init (EphyActionBar *action_bar)
 
   gtk_widget_init_template (GTK_WIDGET (action_bar));
 
-  /* Not shown: it knows which items belong in the menu */
+  /* It knows which items belong in the menu, and shows them itself where there is no sheet */
   action_bar->page_menu = g_object_ref_sink (ephy_page_menu_button_new ());
+#ifndef HAVE_PRIEL
+  gtk_box_insert_child_after (GTK_BOX (action_bar->toolbar), GTK_WIDGET (action_bar->page_menu), action_bar->menu_button);
+  gtk_widget_set_visible (action_bar->menu_button, FALSE);
+#endif
 
   mode = ephy_embed_shell_get_mode (embed_shell);
   gtk_widget_set_visible (GTK_WIDGET (action_bar->tab_button),
@@ -676,6 +681,7 @@ ephy_action_bar_new (EphyWindow *window)
 void
 ephy_action_bar_show_menu (EphyActionBar *self)
 {
+#ifdef HAVE_PRIEL
   EphyTitleWidget *title_widget = ephy_header_bar_get_title_widget (EPHY_HEADER_BAR (ephy_window_get_header_bar (self->window)));
   GtkWidget *site_menu_button = self->site_menu_button;
 
@@ -683,6 +689,9 @@ ephy_action_bar_show_menu (EphyActionBar *self)
     site_menu_button = ephy_location_entry_get_site_menu_button (EPHY_LOCATION_ENTRY (title_widget));
 
   ephy_window_show_menu_sheet (self->window, EPHY_SITE_MENU_BUTTON (site_menu_button), self->page_menu);
+#else
+  ephy_page_menu_button_popup (self->page_menu);
+#endif
 }
 
 void

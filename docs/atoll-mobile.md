@@ -49,6 +49,9 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 For wide windows too: "Download finished" has a button that opens the file, a message tells that a web app was installed and launches it, the pictures of narrow pages keep their shape, Back and Forward are right after the bookmarks or the tab overview were closed, and a suggestion is only what is
 searched for; the icon tells it from a page.
 
+The sheets for the menus, links and pictures are Priel's `PrielMenuSheet`. Built without Priel, Web shows the popovers
+of upstream instead.
+
 The sheets fit at 150 % text size, and the swipe is mirrored for languages that are written from right to left.
 
 ## When a pull reloads

@@ -56,7 +56,6 @@
 #include "ephy-lib-type-builtins.h"
 #include "ephy-link.h"
 #include "ephy-location-entry.h"
-#include "ephy-menu-sheet.h"
 #include "ephy-mouse-gesture-controller.h"
 #include "ephy-permissions-manager.h"
 #include "ephy-prefs.h"
@@ -77,6 +76,10 @@
 #include "ephy-web-view.h"
 #include "ephy-zoom.h"
 #include "window-commands.h"
+
+#ifdef HAVE_PRIEL
+#include "ephy-menu-sheet.h"
+#endif
 
 /**
  * SECTION:ephy-window
@@ -1598,6 +1601,7 @@ parse_context_menu_user_data (WebKitContextMenu  *context_menu,
   }
 }
 
+#ifdef HAVE_PRIEL
 static void
 context_sheet_closed_cb (AdwDialog  *sheet,
                          EphyWindow *window)
@@ -1618,11 +1622,15 @@ show_context_sheet (EphyWindow          *window,
 {
   const char *page_actions[] = { "save-as", "screenshot", "page-source", NULL };
   gboolean is_link = webkit_hit_test_result_context_is_link (hit_test_result);
-  EphyMenuSheet *sheet = ephy_menu_sheet_new ();
+  PrielMenuSheet *sheet;
   g_autoptr (GSimpleActionGroup) actions = g_simple_action_group_new ();
   g_autoptr (GMenu) menu = g_menu_new ();
   g_autoptr (GMenu) section = g_menu_new ();
+  g_autoptr (GMenuItem) address_item = g_menu_item_new (NULL, NULL);
   g_autofree char *address = NULL;
+
+  g_menu_item_set_attribute (address_item, "custom", "s", EPHY_MENU_SHEET_ADDRESS);
+  g_menu_append_item (menu, address_item);
 
   for (GList *l = webkit_context_menu_get_items (context_menu); l; l = l->next) {
     WebKitContextMenuItem *item = l->data;
@@ -1651,12 +1659,14 @@ show_context_sheet (EphyWindow          *window,
 
   address = ephy_uri_decode (is_link ? webkit_hit_test_result_get_link_uri (hit_test_result)
                                      : webkit_hit_test_result_get_image_uri (hit_test_result));
-  ephy_menu_sheet_set_subject (sheet, is_link ? _("Link") : _("Image"), address);
-  ephy_menu_sheet_add_action_group (sheet, "context", G_ACTION_GROUP (actions));
-  ephy_menu_sheet_append_menu (sheet, G_MENU_MODEL (menu), NULL);
+
+  sheet = ephy_menu_sheet_new (G_MENU_MODEL (menu));
+  adw_dialog_set_title (ADW_DIALOG (sheet), is_link ? _("Link") : _("Image"));
+  ephy_menu_sheet_set_address (sheet, address);
+  priel_menu_sheet_add_action_group (sheet, "context", G_ACTION_GROUP (actions));
 
   g_object_set_data_full (G_OBJECT (sheet), "ephy-web-view", g_object_ref (web_view), g_object_unref);
-  g_signal_connect_object (sheet, "closed", G_CALLBACK (context_sheet_closed_cb), window, G_CONNECT_DEFAULT);
+  g_signal_connect_object (sheet, "closed", G_CALLBACK (context_sheet_closed_cb), window, G_CONNECT_AFTER);
   adw_dialog_present (ADW_DIALOG (sheet), GTK_WIDGET (window));
 }
 
@@ -1669,6 +1679,7 @@ is_from_mouse (GdkEvent *event)
   return device && gdk_event_get_event_type (event) == GDK_BUTTON_PRESS &&
          gdk_device_get_source (device) != GDK_SOURCE_TOUCHSCREEN;
 }
+#endif
 
 static gboolean
 populate_context_menu (WebKitWebView       *web_view,
@@ -2026,12 +2037,14 @@ populate_context_menu (WebKitWebView       *web_view,
                                                   context_menu, hit_test_result, state,
                                                   is_downloadable_audio, is_downloadable_video);
 
+#ifdef HAVE_PRIEL
   if (window->adaptive_mode == EPHY_ADAPTIVE_MODE_NARROW && !is_from_mouse (event) && !is_media &&
       !webkit_hit_test_result_context_is_editable (hit_test_result) &&
       (webkit_hit_test_result_context_is_link (hit_test_result) || is_image)) {
     show_context_sheet (window, web_view, context_menu, hit_test_result);
     return GDK_EVENT_STOP;
   }
+#endif
 
   return GDK_EVENT_PROPAGATE;
 }
@@ -5778,6 +5791,7 @@ ephy_window_get_adaptive_mode (EphyWindow *self)
   return self->adaptive_mode;
 }
 
+#ifdef HAVE_PRIEL
 /**
  * ephy_window_show_menu_sheet:
  * @self: an #EphyWindow
@@ -5791,26 +5805,26 @@ ephy_window_show_menu_sheet (EphyWindow         *self,
                              EphySiteMenuButton *site_menu_button,
                              EphyPageMenuButton *page_menu_button)
 {
-  EphyMenuSheet *sheet;
+  PrielMenuSheet *sheet;
   const char *prefixes[] = { "win", "tab", "toolbar" };
+  g_autoptr (GMenu) menu = NULL;
 
   if (adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (self)))
     return;
 
-  sheet = ephy_menu_sheet_new ();
-
-  ephy_menu_sheet_add_action_group (sheet, "app", G_ACTION_GROUP (g_application_get_default ()));
-  for (guint i = 0; i < G_N_ELEMENTS (prefixes); i++)
-    ephy_menu_sheet_add_action_group (sheet, prefixes[i], ephy_window_get_action_group (self, prefixes[i]));
-
-  ephy_menu_sheet_append_menu (sheet,
-                               ephy_site_menu_button_get_menu_model (site_menu_button),
-                               ephy_site_menu_button_get_zoom_label (site_menu_button));
+  menu = g_menu_new ();
+  g_menu_append_section (menu, NULL, ephy_site_menu_button_get_menu_model (site_menu_button));
   if (page_menu_button)
-    ephy_menu_sheet_append_menu (sheet, ephy_page_menu_button_get_menu_model (page_menu_button), NULL);
+    g_menu_append_section (menu, NULL, ephy_page_menu_button_get_menu_model (page_menu_button));
+
+  sheet = ephy_menu_sheet_new (G_MENU_MODEL (menu));
+  ephy_menu_sheet_set_zoom (sheet, ephy_site_menu_button_get_zoom_label (site_menu_button));
+  for (guint i = 0; i < G_N_ELEMENTS (prefixes); i++)
+    priel_menu_sheet_add_action_group (sheet, prefixes[i], ephy_window_get_action_group (self, prefixes[i]));
 
   adw_dialog_present (ADW_DIALOG (sheet), GTK_WIDGET (self));
 }
+#endif
 
 void
 ephy_window_show_narrow_menu (EphyWindow *self)

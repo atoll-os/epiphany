@@ -5162,14 +5162,6 @@ msgstr "Werkzeugleisten anzeigen"
 msgid "Zoom"
 msgstr "Zoom"
 
-#: src/ephy-menu-sheet.c
-msgid "On"
-msgstr "Ein"
-
-#: src/ephy-menu-sheet.c
-msgid "Menu"
-msgstr "Menü"
-
 #: src/ephy-window.c
 msgid "Link"
 msgstr "Link"
