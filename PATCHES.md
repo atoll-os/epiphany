@@ -38,6 +38,7 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | encoding-row: Shorten names that do not fit | Atoll | carried, a plain bug fix |
 | about: Center the title of the empty overview | Atoll | carried, a plain bug fix |
 | tests: Give the first downloads more time | Atoll | carried, belongs to the sheet for the downloads |
+| text-sheet: Do without an answer of the page | Atoll | carried, belongs to the text to copy |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).

@@ -135,3 +135,25 @@ ephy_text_sheet_new (const char *text)
 
   return sheet;
 }
+
+/**
+ * ephy_text_sheet_get_context_menu_text:
+ * @context_menu: the menu of a page
+ *
+ * Gets the text around what is pressed, which the web process extension puts
+ * into the menu.
+ *
+ * Returns: (nullable): the text, %NULL if there is none or the extension did
+ *   not say anything
+ */
+char *
+ephy_text_sheet_get_context_menu_text (WebKitContextMenu *context_menu)
+{
+  GVariant *user_data = webkit_context_menu_get_user_data (context_menu);
+  char *text = NULL;
+
+  if (user_data)
+    g_variant_lookup (user_data, "Text", "s", &text);
+
+  return text;
+}

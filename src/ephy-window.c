@@ -1647,10 +1647,9 @@ show_context_sheet (EphyWindow          *window,
   g_autoptr (GMenu) text_section = g_menu_new ();
   g_autoptr (GMenuItem) address_item = g_menu_item_new (NULL, NULL);
   g_autofree char *address = NULL;
-  g_autofree char *text = NULL;
+  g_autofree char *text = ephy_text_sheet_get_context_menu_text (context_menu);
   gboolean is_empty = TRUE;
 
-  g_variant_lookup (webkit_context_menu_get_user_data (context_menu), "Text", "s", &text);
   if (text) {
     g_autoptr (GMenuItem) text_item = g_menu_item_new (_("Select _Text…"), NULL);
 

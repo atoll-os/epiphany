@@ -190,6 +190,24 @@ test_copy (void)
   gtk_window_destroy (GTK_WINDOW (window));
 }
 
+static void
+test_context_menu (void)
+{
+  g_autoptr (WebKitContextMenu) menu = webkit_context_menu_new ();
+  g_autofree char *text = NULL;
+
+  /* The extension did not answer */
+  g_assert_null (webkit_context_menu_get_user_data (menu));
+  g_assert_null (ephy_text_sheet_get_context_menu_text (menu));
+
+  webkit_context_menu_set_user_data (menu, g_variant_new_parsed ("{'SelectedText': <''>}"));
+  g_assert_null (ephy_text_sheet_get_context_menu_text (menu));
+
+  webkit_context_menu_set_user_data (menu, g_variant_new_parsed ("{'Text': <'High tide'>}"));
+  text = ephy_text_sheet_get_context_menu_text (menu);
+  g_assert_cmpstr (text, ==, "High tide");
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -203,6 +221,7 @@ main (int   argc,
     g_test_add_data_func (path, &text_tests[i], test_text_around);
   }
   g_test_add_func ("/src/ephy-text-sheet/copy", test_copy);
+  g_test_add_func ("/src/ephy-text-sheet/context-menu", test_context_menu);
 
   return g_test_run ();
 }

@@ -21,9 +21,12 @@
 #pragma once
 
 #include <adwaita.h>
+#include <webkit/webkit.h>
 
 G_BEGIN_DECLS
 
-AdwDialog *ephy_text_sheet_new (const char *text);
+AdwDialog *ephy_text_sheet_new                   (const char        *text);
+
+char      *ephy_text_sheet_get_context_menu_text (WebKitContextMenu *context_menu);
 
 G_END_DECLS
