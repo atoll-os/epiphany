@@ -117,6 +117,8 @@ address is also where one searches, with umlauts and spaces.
 - While swiping to another tab only the address moves, not the page.
 - The address looks pressed while it is swiped.
 - The buttons in the address are 34 px high, the ones below it 48 px.
+- A tab that is closed in the first 0.45 s of the overview goes away after that, and a swipe in that time does nothing:
+  libadwaita would crash, see `PATCHES.md`.
 - The overview of libadwaita has no gesture to close a tab, so its thumbnails are found by their CSS name. If a later
   version changes that, the swipe does nothing and the button is still there.
 - Held sideways, a phone is 780 px wide and gets the layout for wide windows.

@@ -3666,7 +3666,10 @@ tab_has_modified_forms_cb (EphyWebView             *view,
   if (data->window && data->embed && data->page) {
     AdwTabView *tab_view = ephy_tab_view_get_tab_view (data->window->tab_view);
 
-    if (!has_modified_forms) {
+    if (!has_modified_forms && ephy_tab_swipe_defer_close (data->window->tab_swipe, data->page)) {
+      /* The overview was opened while the page was asked */
+      data->window->checking_tab_modified_forms = FALSE;
+    } else if (!has_modified_forms) {
       if (ephy_tab_view_get_selected_page (data->window->tab_view) != GTK_WIDGET (data->embed))
         data->window->previous_embed = FALSE;
 
@@ -3735,6 +3738,9 @@ tab_view_close_page_cb (AdwTabView *tab_view,
                         EphyWindow *window)
 {
   EphyEmbed *embed = EPHY_EMBED (adw_tab_page_get_child (page));
+
+  if (!window->closing && ephy_tab_swipe_defer_close (window->tab_swipe, page))
+    return GDK_EVENT_STOP;
 
   if (ephy_tab_view_get_n_pages (window->tab_view) == 1) {
     gboolean fullscreen_lockdown;

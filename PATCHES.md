@@ -48,15 +48,35 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | tests: Start Web beside a running one | Atoll | carried, belongs to the web app message |
 | tests: Wait for a state instead of a time | Atoll | carried, belongs to the changes that the tests cover |
 | tests: Wait until the tab overview is open | Atoll | carried, belongs to the swipe in the overview |
+| tab-swipe: Close no tab while the overview moves | Atoll | carried until libadwaita is fixed, see below |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
+
+## Upstream (libadwaita, file by hand)
+
+`AdwTabOverview` (1.10.0, `src/adw-tab-overview.c`) writes to a freed thumbnail when the selected tab is closed or pinned
+right after the overview started to open or close. `transition_thumbnail` is a plain pointer. `open_animation_done_cb()`
+calls `adw_tab_thumbnail_fade_in()` with it after 400 ms, but `AdwTabGrid` has removed the thumbnail after 200 ms.
+`adw_tab_overview_set_open()` uses the pointer too when it is called again in that time. A weak pointer, and no fade
+without a thumbnail, would do.
+
+The smallest case, with a view that has two pages in a mapped window and animations on:
+
+```c
+adw_tab_overview_set_open (overview, TRUE);
+adw_tab_view_close_page (view, adw_tab_view_get_selected_page (view));
+/* or: adw_tab_view_set_page_pinned (view, adw_tab_view_get_selected_page (view), TRUE); */
+```
+
+400 ms later: "adw_tab_thumbnail_fade_in: assertion 'ADW_IS_TAB_THUMBNAIL (self)' failed", or a crash. With
+`MALLOC_PERTURB_=165`, 31 of 32 runs failed when this came up to 150 ms after opening, and 0 of 48 from 200 ms on.
 
 ## Tests
 
 `meson test` covers the new code: `test-ephy-bottom-bars` (hiding and coming back, the site on the thin line also for
 hostile addresses, the focus of the address, what stays while typing, the swipe in both writing directions, a tab that is closed during a
-swipe), `test-ephy-site-menu-button` (names of search engines with "&", also in the message of a failure), `test-ephy-tab-swipe` (closing, going back, a page that asks first, two swipes in a row, pinned tabs),
+swipe), `test-ephy-site-menu-button` (names of search engines with "&", also in the message of a failure), `test-ephy-tab-swipe` (closing, going back, a page that asks first, two swipes in a row, pinned tabs, closing while the overview opens or closes), `test-ephy-tab-overview` (the same in Web's window, with the button and with a page that answers late),
 `test-ephy-screen-keyboard` (which change of size is a
 keyboard), `test-ephy-downloads-sheet` (order, a download that is removed, clearing with one still running, a failed one shown twice, the bar freed while the sheet is there), `test-ephy-thumbnail` (the shape of the picture for narrow, wide and short pages), `test-ephy-web-app-toast` (what the message says and launches), `test-ephy-text-selection-script` (what a finger selects and where the ends are, in WebKit: text, fields, frames, scrolling), `test-ephy-text-selection` (the handles and the bar), `test-ephy-pull-refresh-script` (which touches a page
 leaves to the browser, in WebKit) and, with Priel, `test-ephy-menu-sheet` (what is left out, submenus, the zoom and the address, activation), `test-ephy-text-sheet` (which text belongs to what is pressed, half characters, a page that does not answer, what is copied) and `test-ephy-pull-refresh` (nothing is pulled without the page's
