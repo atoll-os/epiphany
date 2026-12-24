@@ -3,6 +3,7 @@ using Adw 1;
 
 template $EphyBookmarkProperties: Adw.Dialog {
   width-request: 360;
+  height-request: 200;
 
   ShortcutController {
     propagation-phase: capture;
@@ -10,6 +11,15 @@ template $EphyBookmarkProperties: Adw.Dialog {
     Shortcut {
       trigger: "<Control>Return";
       action: "action(bookmark-properties.save-bookmark)";
+    }
+  }
+
+  /* Large text: two buttons and a title are too wide for a phone */
+  Adw.Breakpoint {
+    condition ("max-width: 300sp")
+
+    setters {
+      header_bar.show-title: false;
     }
   }
 
@@ -28,6 +38,7 @@ template $EphyBookmarkProperties: Adw.Dialog {
             visible: false;
             label: _("_Cancel");
             use-underline: true;
+            can-shrink: true;
             action-name: "window.close";
           }
 
@@ -36,6 +47,7 @@ template $EphyBookmarkProperties: Adw.Dialog {
             visible: false;
             label: _("_Add");
             use-underline: true;
+            can-shrink: true;
             action-name: "bookmark-properties.save-bookmark";
 
             styles [

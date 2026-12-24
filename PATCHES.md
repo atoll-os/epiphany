@@ -34,6 +34,7 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | Show the menus with Priel's sheet | Atoll | carried, needs Priel; popovers without it |
 | window: Forget the link after a long press | Atoll | carried |
 | Copy text of a page with a finger | Atoll | carried, needs Priel for the sheet |
+| bookmark-properties: Fit large text in 360 px | Atoll | carried, a plain bug fix |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
