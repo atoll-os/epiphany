@@ -539,6 +539,7 @@ html[dir="rtl"] .overview-item {
     -webkit-user-drag: none;
 }
 
+.overview-empty h1,
 .overview-empty p {
     text-align: center;
 }

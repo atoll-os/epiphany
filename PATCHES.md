@@ -36,6 +36,7 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | Copy text of a page with a finger | Atoll | carried, needs Priel for the sheet |
 | bookmark-properties: Fit large text in 360 px | Atoll | carried, a plain bug fix |
 | encoding-row: Shorten names that do not fit | Atoll | carried, a plain bug fix |
+| about: Center the title of the empty overview | Atoll | carried, a plain bug fix |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
