@@ -238,7 +238,8 @@ test_failed (Fixture       *fixture,
   }
 }
 
-/* Fills memory of all the sizes that something of at least @size bytes may have had. Returns the block with @address. */
+/* Fills memory of all the sizes that something of at least @size bytes may have had. Returns the block with @address.
+ * That place may be part of a larger free one by now, so it can take a few rounds. */
 static guchar *
 reuse_memory (GPtrArray *blocks,
               gsize      size,
@@ -246,14 +247,16 @@ reuse_memory (GPtrArray *blocks,
 {
   guchar *found = NULL;
 
-  for (gsize n = size; n < size + 2048; n += 16) {
-    for (int i = 0; i < 8; i++) {
-      guchar *block = g_malloc (n);
+  for (int round = 0; round < 30 && !found; round++) {
+    for (gsize n = size; n < size + 2048; n += 16) {
+      for (int i = 0; i < 8; i++) {
+        guchar *block = g_malloc (n);
 
-      memset (block, 0xaa, n);
-      g_ptr_array_add (blocks, block);
-      if ((guchar *)address >= block && (guchar *)address + size <= block + n)
-        found = block;
+        memset (block, 0xaa, n);
+        g_ptr_array_add (blocks, block);
+        if ((guchar *)address >= block && (guchar *)address + size <= block + n)
+          found = block;
+      }
     }
   }
 
