@@ -1606,10 +1606,14 @@ static void
 context_sheet_closed_cb (AdwDialog  *sheet,
                          EphyWindow *window)
 {
+  EphyWebView *web_view = g_object_get_data (G_OBJECT (sheet), "ephy-web-view");
+
   if (window->closing)
     return;
 
-  context_menu_dismissed_cb (g_object_get_data (G_OBJECT (sheet), "ephy-web-view"), window);
+  /* A finger does not stay over the link */
+  ephy_web_view_set_link_message (web_view, NULL);
+  context_menu_dismissed_cb (WEBKIT_WEB_VIEW (web_view), window);
 }
 
 /* Shows what the menu has for the link or the image, without what is for the page:

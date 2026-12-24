@@ -32,6 +32,7 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | tests: Leave the web view test beside its neighbour | Atoll | carried, belongs to the web app message |
 | pull-refresh: Pull only after the page's yes | Atoll | carried, needs Priel 0.0.6 |
 | Show the menus with Priel's sheet | Atoll | carried, needs Priel; popovers without it |
+| window: Forget the link after a long press | Atoll | carried |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
