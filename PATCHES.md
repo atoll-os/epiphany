@@ -45,6 +45,7 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | Keep the text to copy whole at half characters | Atoll | carried, belongs to the text to copy |
 | Offer no text that a page protects | Atoll | carried, belongs to the text to copy |
 | Show handles at the ends of selected text | Atoll | carried |
+| tests: Start Web beside a running one | Atoll | carried, belongs to the web app message |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).

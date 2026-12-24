@@ -88,6 +88,9 @@ main (int   argc,
     g_error ("Something wrong happened with ephy_file_helpers_init()");
 
   _ephy_shell_create_instance (EPHY_EMBED_SHELL_MODE_BROWSER);
+  /* Tests run at the same time on one bus. The second would be a remote instance, without the actions that a window needs */
+  g_application_set_flags (G_APPLICATION (ephy_embed_shell_get_default ()),
+                           g_application_get_flags (G_APPLICATION (ephy_embed_shell_get_default ())) | G_APPLICATION_NON_UNIQUE);
   g_assert_true (g_application_register (G_APPLICATION (ephy_embed_shell_get_default ()), NULL, NULL));
 
   g_test_add_func ("/src/ephy-window/web-app-toast", test_toast);
