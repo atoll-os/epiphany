@@ -21,6 +21,7 @@
 #include "config.h"
 
 #include "ephy-menu-sheet.h"
+#include "ephy-wait.h"
 
 #include <adwaita.h>
 
@@ -138,20 +139,6 @@ get_top (PrielMenuSheet *sheet,
   return gtk_list_box_row_get_index (GTK_LIST_BOX_ROW (row));
 }
 
-/* The sheet may follow its menu a little later */
-static void
-wait_for_row (PrielMenuSheet *sheet,
-              const char     *title)
-{
-  gint64 end = g_get_monotonic_time () + 5 * G_USEC_PER_SEC;
-
-  while (!shows (sheet, title) && g_get_monotonic_time () < end) {
-    if (!g_main_context_iteration (NULL, FALSE))
-      g_usleep (1000);
-  }
-  g_assert_true (shows (sheet, title));
-}
-
 static GtkWidget *
 find_label (GtkWidget  *widget,
             const char *text)
@@ -240,7 +227,8 @@ test_change (void)
   g_menu_append (late, "Late", "tab.plain");
   g_menu_append_section (menu, NULL, G_MENU_MODEL (late));
 
-  wait_for_row (sheet, "Late");
+  /* The sheet may follow its menu a little later */
+  ephy_wait_for (shows (sheet, "Late"));
   g_assert_false (shows (sheet, "Old"));
   g_assert_false (shows (sheet, "Off"));
   g_assert_true (shows (sheet, "First"));
@@ -250,7 +238,7 @@ test_change (void)
 
   /* A menu that was added follows as well */
   g_menu_append (late, "Later", "tab.plain");
-  wait_for_row (sheet, "Later");
+  ephy_wait_for (shows (sheet, "Later"));
 
   /* The menu is still used when the sheet is gone */
   gtk_window_destroy (GTK_WINDOW (window));

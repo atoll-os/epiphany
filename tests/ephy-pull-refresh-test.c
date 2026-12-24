@@ -23,6 +23,7 @@
 #include "ephy-file-helpers.h"
 #include "ephy-pull-refresh.h"
 #include "ephy-shell.h"
+#include "ephy-wait.h"
 
 #include <priel.h>
 
@@ -151,47 +152,41 @@ test_wide (Fixture       *fixture,
 }
 
 static void
-quit_cb (gpointer user_data)
-{
-  g_main_loop_quit (user_data);
-}
-
-static void
 test_not_reloaded (Fixture       *fixture,
                    gconstpointer  data)
 {
-  g_autoptr (GMainLoop) loop = g_main_loop_new (NULL, FALSE);
-
   ephy_pull_refresh_begin_touch (fixture->pull);
   ephy_pull_refresh_handle_report (fixture->pull, "yes");
   release (fixture);
 
   /* Nothing loads, as when a filled-in form is kept */
-  g_timeout_add_once (1300, quit_cb, loop);
-  g_main_loop_run (loop);
-  g_assert_false (priel_refresh_view_get_refreshing (fixture->view));
+  ephy_wait_for (!priel_refresh_view_get_refreshing (fixture->view));
+}
+
+static float
+get_top (Fixture   *fixture,
+         GtkWidget *web_view)
+{
+  graphene_point_t top;
+
+  g_assert_true (gtk_widget_compute_point (web_view, GTK_WIDGET (fixture->pull), &GRAPHENE_POINT_INIT (0, 0), &top));
+
+  return top.y;
 }
 
 static void
 test_size (Fixture       *fixture,
            gconstpointer  data)
 {
-  g_autoptr (GMainLoop) loop = g_main_loop_new (NULL, FALSE);
   GtkWidget *web_view = GTK_WIDGET (ephy_pull_refresh_get_web_view (fixture->pull));
-  graphene_point_t top;
   int height;
 
   gtk_window_present (GTK_WINDOW (fixture->window));
-  g_timeout_add_once (500, quit_cb, loop);
-  g_main_loop_run (loop);
+  ephy_wait_for (gtk_widget_get_height (web_view) > 0);
   height = gtk_widget_get_height (web_view);
-  g_assert_cmpint (height, >, 0);
 
   priel_refresh_view_set_refreshing (fixture->view, TRUE);
-  g_timeout_add_once (800, quit_cb, loop);
-  g_main_loop_run (loop);
-  g_assert_true (gtk_widget_compute_point (web_view, GTK_WIDGET (fixture->pull), &GRAPHENE_POINT_INIT (0, 0), &top));
-  g_assert_cmpfloat (top.y, >, 10);
+  ephy_wait_for (get_top (fixture, web_view) > 10);
   g_assert_cmpint (gtk_widget_get_height (web_view), ==, height);
 }
 

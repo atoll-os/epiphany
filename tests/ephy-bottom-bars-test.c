@@ -21,6 +21,7 @@
 #include "config.h"
 
 #include "ephy-bottom-bars.h"
+#include "ephy-wait.h"
 
 #include <adwaita.h>
 
@@ -86,10 +87,7 @@ set_up (Fixture       *fixture,
   gtk_window_set_child (GTK_WINDOW (fixture->window), view);
   gtk_window_present (GTK_WINDOW (fixture->window));
 
-  for (int i = 0; i < 100 && gtk_widget_get_width (GTK_WIDGET (fixture->bars)) == 0; i++)
-    iterate (20);
-
-  g_assert_cmpint (gtk_widget_get_width (GTK_WIDGET (fixture->bars)), >, 0);
+  ephy_wait_for (gtk_widget_get_width (GTK_WIDGET (fixture->bars)) > 0);
 }
 
 static void
@@ -125,8 +123,7 @@ test_scroll (Fixture       *fixture,
   ephy_bottom_bars_scroll_by (fixture->bars, -20);
   g_assert_false (ephy_bottom_bars_get_revealed (fixture->bars));
   ephy_bottom_bars_scroll_end (fixture->bars);
-  iterate (500);
-  g_assert_true (ephy_bottom_bars_get_revealed (fixture->bars));
+  ephy_wait_for (ephy_bottom_bars_get_revealed (fixture->bars));
   g_assert_cmpint (get_height (fixture), ==, BARS_HEIGHT);
 }
 
@@ -143,8 +140,7 @@ test_page_that_fits (Fixture       *fixture,
   ephy_bottom_bars_scroll_by (fixture->bars, 20);
   g_assert_false (ephy_bottom_bars_get_revealed (fixture->bars));
   ephy_bottom_bars_set_can_hide (fixture->bars, FALSE);
-  iterate (500);
-  g_assert_true (ephy_bottom_bars_get_revealed (fixture->bars));
+  ephy_wait_for (ephy_bottom_bars_get_revealed (fixture->bars));
 }
 
 static void
@@ -155,8 +151,7 @@ test_tab_change_reveals (Fixture       *fixture,
   g_assert_false (ephy_bottom_bars_get_revealed (fixture->bars));
 
   adw_tab_view_select_next_page (fixture->tab_view);
-  iterate (500);
-  g_assert_true (ephy_bottom_bars_get_revealed (fixture->bars));
+  ephy_wait_for (ephy_bottom_bars_get_revealed (fixture->bars));
 }
 
 static void
@@ -196,8 +191,7 @@ test_reveal_keeps_focus (Fixture       *fixture,
   GtkWidget *focus;
 
   ephy_bottom_bars_scroll_by (fixture->bars, BARS_HEIGHT);
-  iterate (200);
-  g_assert_false (gtk_widget_get_mapped (fixture->header));
+  ephy_wait_for (!gtk_widget_get_mapped (fixture->header));
 
   /* Like Ctrl+L: the address gets the focus before the bars are back */
   ephy_bottom_bars_reveal (fixture->bars);
@@ -207,6 +201,7 @@ test_reveal_keeps_focus (Fixture       *fixture,
   gtk_widget_allocate (GTK_WIDGET (fixture->bars),
                        gtk_widget_get_width (GTK_WIDGET (fixture->bars)),
                        gtk_widget_get_height (GTK_WIDGET (fixture->bars)), -1, NULL);
+  ephy_wait_for (get_height (fixture) == BARS_HEIGHT);
   iterate (500);
 
   focus = gtk_window_get_focus (GTK_WINDOW (fixture->window));
@@ -215,17 +210,19 @@ test_reveal_keeps_focus (Fixture       *fixture,
   g_assert_true (ephy_bottom_bars_get_revealed (fixture->bars));
 }
 
-static int
+static void
 swipe (Fixture  *fixture,
        double    offset,
-       gboolean  switch_tab)
+       gboolean  switch_tab,
+       int       expected)
 {
   ephy_bottom_bars_swipe_to (fixture->bars, offset);
   ephy_bottom_bars_swipe_end (fixture->bars, switch_tab);
-  iterate (500);
 
-  return adw_tab_view_get_page_position (fixture->tab_view,
-                                         adw_tab_view_get_selected_page (fixture->tab_view));
+  /* Also when the tab should stay */
+  iterate (500);
+  ephy_wait_for (adw_tab_view_get_page_position (fixture->tab_view,
+                                                 adw_tab_view_get_selected_page (fixture->tab_view)) == expected);
 }
 
 static void
@@ -234,12 +231,12 @@ test_swipe (Fixture       *fixture,
 {
   int next = GPOINTER_TO_INT (data) == GTK_TEXT_DIR_RTL ? 200 : -200;
 
-  g_assert_cmpint (swipe (fixture, next, FALSE), ==, 0);
-  g_assert_cmpint (swipe (fixture, -next, TRUE), ==, 0);
-  g_assert_cmpint (swipe (fixture, next, TRUE), ==, 1);
-  g_assert_cmpint (swipe (fixture, next, TRUE), ==, 2);
-  g_assert_cmpint (swipe (fixture, next, TRUE), ==, 2);
-  g_assert_cmpint (swipe (fixture, -next, TRUE), ==, 1);
+  swipe (fixture, next, FALSE, 0);
+  swipe (fixture, -next, TRUE, 0);
+  swipe (fixture, next, TRUE, 1);
+  swipe (fixture, next, TRUE, 2);
+  swipe (fixture, next, TRUE, 2);
+  swipe (fixture, -next, TRUE, 1);
 }
 
 static void
@@ -253,7 +250,7 @@ test_swipe_closed_tab (Fixture       *fixture,
   ephy_bottom_bars_swipe_end (fixture->bars, TRUE);
   iterate (500);
 
-  g_assert_cmpint (adw_tab_view_get_n_pages (fixture->tab_view), ==, 2);
+  ephy_wait_for (adw_tab_view_get_n_pages (fixture->tab_view) == 2);
   g_assert_nonnull (adw_tab_view_get_selected_page (fixture->tab_view));
 }
 
@@ -266,29 +263,25 @@ test_typing (Fixture       *fixture,
   /* In the address: only the buttons go away, and it keeps the focus */
   gtk_widget_grab_focus (fixture->header);
   ephy_bottom_bars_set_typing (fixture->bars, TRUE, TRUE);
-  iterate (500);
-  g_assert_cmpint (get_height (fixture), ==, BARS_HEIGHT / 2);
+  ephy_wait_for (get_height (fixture) == BARS_HEIGHT / 2);
   g_assert_true (gtk_widget_is_focus (GTK_WIDGET (gtk_editable_get_delegate (GTK_EDITABLE (fixture->header)))));
 
   /* In the page, also one that is too short to scroll */
   ephy_bottom_bars_set_can_hide (fixture->bars, FALSE);
   ephy_bottom_bars_set_typing (fixture->bars, TRUE, FALSE);
-  iterate (500);
+  ephy_wait_for (get_height (fixture) < BARS_HEIGHT / 2);
   collapsed = get_height (fixture);
   g_assert_cmpint (collapsed, >, 0);
-  g_assert_cmpint (collapsed, <, BARS_HEIGHT / 2);
   ephy_bottom_bars_set_can_hide (fixture->bars, FALSE);
   iterate (500);
   g_assert_cmpint (get_height (fixture), ==, collapsed);
 
   /* The address can be had back, still without the buttons */
   ephy_bottom_bars_reveal (fixture->bars);
-  iterate (500);
-  g_assert_cmpint (get_height (fixture), ==, BARS_HEIGHT / 2);
+  ephy_wait_for (get_height (fixture) == BARS_HEIGHT / 2);
 
   ephy_bottom_bars_set_typing (fixture->bars, FALSE, FALSE);
-  iterate (500);
-  g_assert_cmpint (get_height (fixture), ==, BARS_HEIGHT);
+  ephy_wait_for (get_height (fixture) == BARS_HEIGHT);
 }
 
 int

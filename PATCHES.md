@@ -46,6 +46,7 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | Offer no text that a page protects | Atoll | carried, belongs to the text to copy |
 | Show handles at the ends of selected text | Atoll | carried |
 | tests: Start Web beside a running one | Atoll | carried, belongs to the web app message |
+| tests: Wait for a state instead of a time | Atoll | carried, belongs to the changes that the tests cover |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).

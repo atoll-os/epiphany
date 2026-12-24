@@ -23,6 +23,7 @@
 #include "ephy-file-helpers.h"
 #include "ephy-shell.h"
 #include "ephy-text-selection.h"
+#include "ephy-wait.h"
 
 typedef struct {
   GtkWidget *window;
@@ -61,14 +62,6 @@ wait_for_frames (GtkWidget *widget)
     g_main_context_iteration (NULL, TRUE);
   gtk_widget_remove_tick_callback (widget, id);
 }
-
-/* A busy machine takes its time */
-#define wait_for(condition) \
-  G_STMT_START { \
-    for (int i = 0; i < 100 && !(condition); i++) \
-      wait (50); \
-    g_assert_true (condition); \
-  } G_STMT_END
 
 static void
 set_up (Fixture       *fixture,
@@ -185,12 +178,12 @@ test_touch (Fixture       *fixture,
   place = get_place (fixture, 1);
   g_assert_cmpfloat_with_epsilon (place.origin.x, 180, 1.5);
 
-  wait_for (is_bar_shown (fixture));
+  ephy_wait_for (is_bar_shown (fixture));
 
   say (fixture, "{}");
   g_assert_false (is_shown (fixture, 0));
   g_assert_false (is_shown (fixture, 1));
-  wait_for (!is_bar_shown (fixture));
+  ephy_wait_for (!is_bar_shown (fixture));
 }
 
 static void

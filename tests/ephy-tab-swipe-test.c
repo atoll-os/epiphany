@@ -21,6 +21,7 @@
 #include "config.h"
 
 #include "ephy-tab-swipe.h"
+#include "ephy-wait.h"
 
 #include <adwaita.h>
 
@@ -29,24 +30,15 @@ typedef struct {
   EphyTabSwipe *swipe;
   AdwTabView *view;
   gboolean refuse;
+  int n_asked;
 } Fixture;
-
-static void
-iterate (guint milliseconds)
-{
-  gint64 end = g_get_monotonic_time () + milliseconds * 1000;
-
-  while (g_get_monotonic_time () < end) {
-    if (!g_main_context_iteration (NULL, FALSE))
-      g_usleep (1000);
-  }
-}
 
 static gboolean
 close_page_cb (AdwTabView *view,
                AdwTabPage *page,
                Fixture    *fixture)
 {
+  fixture->n_asked++;
   if (!fixture->refuse)
     return GDK_EVENT_PROPAGATE;
 
@@ -77,6 +69,49 @@ find_thumbnail (GtkWidget  *widget,
   return NULL;
 }
 
+typedef struct {
+  Fixture *fixture;
+  graphene_rect_t bounds[3];
+  int n_frames;
+} Rest;
+
+/* Counts the frames in which no tab moved */
+static gboolean
+count_still_frame_cb (GtkWidget     *widget,
+                      GdkFrameClock *clock,
+                      gpointer       user_data)
+{
+  Rest *rest = user_data;
+  gboolean is_still = TRUE;
+
+  for (guint i = 0; i < G_N_ELEMENTS (rest->bounds); i++) {
+    GtkWidget *thumbnail = find_thumbnail (widget, adw_tab_view_get_nth_page (rest->fixture->view, i));
+    graphene_rect_t bounds;
+
+    if (!thumbnail || !gtk_widget_compute_bounds (thumbnail, widget, &bounds) || bounds.size.width == 0) {
+      is_still = FALSE;
+      continue;
+    }
+
+    is_still &= graphene_rect_equal (&bounds, &rest->bounds[i]);
+    rest->bounds[i] = bounds;
+  }
+  rest->n_frames = is_still ? rest->n_frames + 1 : 0;
+
+  return G_SOURCE_CONTINUE;
+}
+
+/* Until the three tabs of the overview have arrived */
+static void
+wait_for_rest (Fixture *fixture)
+{
+  Rest rest = { fixture };
+  guint id = gtk_widget_add_tick_callback (GTK_WIDGET (fixture->swipe), count_still_frame_cb, &rest, NULL);
+
+  ephy_wait_for (rest.n_frames >= 10);
+  gtk_widget_remove_tick_callback (GTK_WIDGET (fixture->swipe), id);
+}
+
 static void
 set_up (Fixture       *fixture,
         gconstpointer  data)
@@ -98,7 +133,7 @@ set_up (Fixture       *fixture,
   gtk_window_present (GTK_WINDOW (fixture->window));
 
   adw_tab_overview_set_open (ADW_TAB_OVERVIEW (overview), TRUE);
-  iterate (1000);
+  wait_for_rest (fixture);
 }
 
 static void
@@ -139,9 +174,7 @@ test_close (Fixture       *fixture,
   AdwTabPage *second = adw_tab_view_get_nth_page (fixture->view, 1);
 
   g_assert_nonnull (swipe (fixture, second, TRUE));
-  iterate (700);
-
-  g_assert_cmpint (adw_tab_view_get_n_pages (fixture->view), ==, 2);
+  ephy_wait_for (adw_tab_view_get_n_pages (fixture->view) == 2);
   g_assert_true (adw_tab_view_get_nth_page (fixture->view, 0) == first);
 }
 
@@ -151,9 +184,8 @@ test_back (Fixture       *fixture,
 {
   GtkWidget *thumbnail = swipe (fixture, adw_tab_view_get_nth_page (fixture->view, 1), FALSE);
 
-  iterate (500);
+  ephy_wait_for (gtk_widget_get_opacity (thumbnail) == 1);
   g_assert_cmpint (adw_tab_view_get_n_pages (fixture->view), ==, 3);
-  g_assert_cmpfloat (gtk_widget_get_opacity (thumbnail), ==, 1);
 }
 
 /* A page with a form that was filled in asks first */
@@ -166,9 +198,9 @@ test_refused (Fixture       *fixture,
   fixture->refuse = TRUE;
   thumbnail = swipe (fixture, adw_tab_view_get_nth_page (fixture->view, 1), TRUE);
 
-  iterate (900);
+  ephy_wait_for (fixture->n_asked == 1);
+  ephy_wait_for (gtk_widget_get_opacity (thumbnail) == 1);
   g_assert_cmpint (adw_tab_view_get_n_pages (fixture->view), ==, 3);
-  g_assert_cmpfloat (gtk_widget_get_opacity (thumbnail), ==, 1);
 }
 
 static void
@@ -179,9 +211,7 @@ test_two_in_a_row (Fixture       *fixture,
 
   swipe (fixture, adw_tab_view_get_nth_page (fixture->view, 0), TRUE);
   swipe (fixture, last, TRUE);
-  iterate (900);
-
-  g_assert_cmpint (adw_tab_view_get_n_pages (fixture->view), ==, 1);
+  ephy_wait_for (adw_tab_view_get_n_pages (fixture->view) == 1);
 }
 
 static void
@@ -191,7 +221,7 @@ test_pinned (Fixture       *fixture,
   AdwTabPage *page = adw_tab_view_get_nth_page (fixture->view, 0);
 
   adw_tab_view_set_page_pinned (fixture->view, page, TRUE);
-  iterate (500);
+  wait_for_rest (fixture);
 
   g_assert_null (swipe (fixture, page, TRUE));
 }
