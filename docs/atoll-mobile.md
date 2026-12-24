@@ -34,7 +34,8 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | The address and the buttons follow the finger out of the window, and come back when the page scrolls up. A line with the host stays | tap the line, Ctrl+L, or change the tab |
 | Swipe on the address for the next tab or the one before | the overview, Ctrl+Page Down |
 | Both menus in one sheet from the bottom. The button in the address shows the part for the page | F10 |
-| A long press on a link or a picture opens a sheet, with the address above | the menu of a mouse stays at the pointer |
+| A long press on a link, a picture or the page opens a sheet, with the address above. What the bar and the main menu have is not in it | the menu of a mouse stays at the pointer |
+| "Select Text…" in that sheet shows the paragraph under the finger in a text field with handles, to copy all or a part of it | select with the mouse |
 | The search in the page is at the bottom, above the address | - |
 | Entries that cannot be used now are left out of the sheets | - |
 | Swipe a tab in the overview to the side to close it. A finger that rests on it first moves it to another place | the button on the tab, Ctrl+W |
@@ -86,7 +87,8 @@ address is also where one searches, with umlauts and spaces.
   not the page, the bars stay. Where a page runs without JavaScript, they hide even if it is short.
 - "Copy Image" is not in the sheet: WebKit does it from its own menu only, and reading the picture in the browser's
   own process instead would put it at risk. Save the picture, or use a mouse.
-- A long press on text or in a field shows WebKit's menu at the finger as before.
+- A long press in a field shows WebKit's menu at the finger as before: a sheet would close the keyboard.
+- WebKitGTK has no handles to select in the page itself, so a selection ends with the paragraph.
 - A jerk that moves more than 8 px before the page could answer does not pull. The second one on the same place does:
   the page has let the first through.
 - An app that scrolls in one inner element, and a page with `overscroll-behavior`, can only be reloaded with the button.

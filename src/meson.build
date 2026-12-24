@@ -81,7 +81,7 @@ libephymain_sources = [
 ]
 
 if priel_dep.found()
-  libephymain_sources += 'ephy-menu-sheet.c'
+  libephymain_sources += ['ephy-menu-sheet.c', 'ephy-text-sheet.c']
 endif
 
 blueprints = custom_target('blueprints',

@@ -154,6 +154,20 @@ web_page_form_controls_associated (WebKitWebPage *web_page,
   (void)js_result;
 }
 
+static char *
+get_text_around (JSCValue *js_node)
+{
+  g_autoptr (JSCValue) js_ephy = jsc_context_get_value (jsc_value_get_context (js_node), "Ephy");
+  g_autoptr (JSCValue) js_text = NULL;
+
+  if (!jsc_value_is_object (js_ephy))
+    return NULL;
+
+  js_text = jsc_value_object_invoke_method (js_ephy, "getTextAround", JSC_TYPE_VALUE, js_node, G_TYPE_NONE);
+
+  return jsc_value_is_string (js_text) ? jsc_value_to_string (js_text) : NULL;
+}
+
 static gboolean
 web_page_context_menu (WebKitWebPage          *web_page,
                        WebKitContextMenu      *context_menu,
@@ -167,6 +181,7 @@ web_page_context_menu (WebKitWebPage          *web_page,
   g_autoptr (JSCContext) js_context = NULL;
   g_autoptr (JSCValue) js_value = NULL;
   g_autoptr (JSCValue) js_node = NULL;
+  g_autofree char *text = NULL;
   gboolean is_password = FALSE;
   guint64 frame_id = 0;
 
@@ -203,11 +218,15 @@ web_page_context_menu (WebKitWebPage          *web_page,
         is_password = TRUE;
       }
     }
+
+    text = get_text_around (js_node);
   }
 
   g_variant_builder_init (&builder, G_VARIANT_TYPE ("a{sv}"));
   g_variant_builder_add (&builder, "{sv}", "SelectedText", g_variant_new_string (string ? g_strstrip (string) : ""));
   g_variant_builder_add (&builder, "{sv}", "IsPassword", g_variant_new_boolean (is_password));
+  if (text && *text)
+    g_variant_builder_add (&builder, "{sv}", "Text", g_variant_new_string (text));
   if (is_password)
     g_variant_builder_add (&builder, "{sv}", "FrameID", g_variant_new_uint64 (frame_id));
   webkit_context_menu_set_user_data (context_menu,

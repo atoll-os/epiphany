@@ -261,6 +261,16 @@ if get_option('unit_tests').enabled()
          env: envs
     )
 
+    text_sheet_test = executable('test-ephy-text-sheet',
+      'ephy-text-sheet-test.c',
+      dependencies: ephymain_dep,
+      c_args: test_cargs,
+    )
+    test('Text sheet test',
+         text_sheet_test,
+         env: envs
+    )
+
     pull_refresh_test = executable('test-ephy-pull-refresh',
       'ephy-pull-refresh-test.c',
       dependencies: ephymain_dep,
