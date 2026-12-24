@@ -439,7 +439,8 @@ Ephy.getTextAround = function(node)
     while (element?.parentElement && /^(inline|contents)/.test(getComputedStyle(element).display))
         element = element.parentElement;
 
-    return (element?.innerText ?? node.data).trim().slice(0, 50000);
+    // Half a character ends the text on its way to C, so none may be in it, nor be left at its end.
+    return (element?.innerText ?? node.data).trim().toWellFormed().slice(0, 50000).replace(/[\uD800-\uDBFF]$/, '');
 };
 
 Ephy.getOpenSearchLinks = function()

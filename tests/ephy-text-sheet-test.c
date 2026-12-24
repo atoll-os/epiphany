@@ -72,17 +72,17 @@ called_cb (GObject      *source,
   g_main_loop_quit (answer->loop);
 }
 
-static void
-test_text_around (gconstpointer data)
+/* What @expression is in a page, with ephy.js and the elements a and b */
+static char *
+evaluate (const char *body,
+          const char *expression)
 {
-  const TextTest *test = data;
   g_autoptr (GMainLoop) loop = g_main_loop_new (NULL, FALSE);
   g_autoptr (GError) error = NULL;
   g_autofree char *path = NULL;
   g_autofree char *source = NULL;
-  g_autofree char *html = g_strconcat ("<!doctype html><body>", test->html, NULL);
+  g_autofree char *html = g_strconcat ("<!doctype html><body>", body, NULL);
   g_autofree char *script = NULL;
-  g_autofree char *text = NULL;
   Answer answer = { loop, NULL };
   GtkWidget *view = g_object_ref_sink (webkit_web_view_new ());
 
@@ -95,14 +95,42 @@ test_text_around (gconstpointer data)
   g_main_loop_run (loop);
 
   script = g_strdup_printf ("%s\nconst [a, b] = ['a', 'b'].map (id => document.getElementById (id));\n"
-                            "return Ephy.getTextAround (%s);", source, test->node);
+                            "return %s;", source, expression);
   webkit_web_view_call_async_javascript_function (WEBKIT_WEB_VIEW (view), script, -1, NULL, NULL, NULL, NULL, called_cb, &answer);
   g_main_loop_run (loop);
 
-  text = answer.text;
-  g_assert_cmpstr (text, ==, test->text);
-
   g_object_unref (view);
+
+  return answer.text;
+}
+
+static void
+test_text_around (gconstpointer data)
+{
+  const TextTest *test = data;
+  g_autofree char *expression = g_strdup_printf ("Ephy.getTextAround (%s)", test->node);
+  g_autofree char *text = evaluate (test->html, expression);
+
+  g_assert_cmpstr (text, ==, test->text);
+}
+
+/* The limit is in the middle of a character. The length is asked for in the page: on its way to C the half would go. */
+static void
+test_cut (void)
+{
+  g_autofree char *length = evaluate ("<p id=a>x",
+                                      "(a.textContent = 'x'.repeat (49999) + '\\u{1F30A}', Ephy.getTextAround (a.firstChild).length)");
+
+  g_assert_cmpstr (length, ==, "49999");
+}
+
+static void
+test_half (void)
+{
+  g_autofree char *text = evaluate ("<p id=a>x",
+                                    "(a.textContent = 'High \\uD83C tide \\u{1F30A}', Ephy.getTextAround (a.firstChild))");
+
+  g_assert_cmpstr (text, ==, "High \357\277\275 tide \360\237\214\212");
 }
 
 static GtkWidget *
@@ -220,6 +248,8 @@ main (int   argc,
 
     g_test_add_data_func (path, &text_tests[i], test_text_around);
   }
+  g_test_add_func ("/src/ephy-text-sheet/cut", test_cut);
+  g_test_add_func ("/src/ephy-text-sheet/half", test_half);
   g_test_add_func ("/src/ephy-text-sheet/copy", test_copy);
   g_test_add_func ("/src/ephy-text-sheet/context-menu", test_context_menu);
 
