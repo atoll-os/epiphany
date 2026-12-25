@@ -42,6 +42,7 @@ static const GActionEntry entries[] = {
   { "plain", activate_cb },
   { "target", activate_cb, "s" },
   { "off", activate_cb },
+  { "shortcuts", activate_cb },
 };
 
 static GtkWidget *
@@ -198,6 +199,34 @@ test_submenu (void)
   gtk_window_destroy (GTK_WINDOW (window));
 }
 
+/* Nobody can press them on a phone */
+static void
+test_shortcuts (void)
+{
+  GtkWidget *window = create_window ();
+  g_autoptr (GSimpleActionGroup) group = g_simple_action_group_new ();
+  g_autoptr (GMenu) menu = g_menu_new ();
+  PrielMenuSheet *sheet;
+
+  g_action_map_add_action_entries (G_ACTION_MAP (group), entries, G_N_ELEMENTS (entries), NULL);
+  g_menu_append (menu, "Preferences", "app.plain");
+  g_menu_append (menu, "Shortcuts", "app.shortcuts");
+  g_menu_append (menu, "Help", "app.plain");
+
+  sheet = ephy_menu_sheet_new (G_MENU_MODEL (menu));
+  priel_menu_sheet_add_action_group (sheet, "app", G_ACTION_GROUP (group));
+  adw_dialog_present (ADW_DIALOG (sheet), window);
+  g_assert_true (shows (sheet, "Preferences"));
+  g_assert_false (shows (sheet, "Shortcuts"));
+
+  /* The others are still where the menu has them */
+  g_menu_remove (menu, 2);
+  ephy_wait_for (!find_row (adw_dialog_get_child (ADW_DIALOG (sheet)), "Help"));
+  g_assert_true (shows (sheet, "Preferences"));
+
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
 /* The menu of a page changes while the page loads */
 static void
 test_change (void)
@@ -293,6 +322,7 @@ main (int   argc,
 
   g_test_add_func ("/src/ephy-menu-sheet/rows", test_rows);
   g_test_add_func ("/src/ephy-menu-sheet/submenu", test_submenu);
+  g_test_add_func ("/src/ephy-menu-sheet/shortcuts", test_shortcuts);
   g_test_add_func ("/src/ephy-menu-sheet/change", test_change);
   g_test_add_func ("/src/ephy-menu-sheet/custom", test_custom);
   g_test_add_func ("/src/ephy-menu-sheet/activate", test_activate);
