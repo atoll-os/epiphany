@@ -34,7 +34,7 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | --- | --- |
 | The address and the buttons follow the finger out of the window, and come back when the page scrolls up. A line with the host stays | tap the line, Ctrl+L, or change the tab |
 | Swipe on the address for the next tab or the one before | the overview, Ctrl+Page Down |
-| Both menus in one sheet from the bottom. The button in the address shows the part for the page | F10 |
+| Both menus in one sheet from the bottom, titled "Main Menu", without the window for keyboard shortcuts. The button in the address shows the part for the page, titled "Site Menu" | F10; Ctrl+? for the shortcuts |
 | Text that a finger selects has handles at both ends, and a bar to copy, select all or search, in a field also to cut and paste. A long press selects a word, and the finger may go on from there | a double tap; the menu of a mouse; Ctrl+C |
 | A long press on a link, a picture or an empty place of the page opens a sheet, with the address above. What the bar and the main menu have is not in it | the menu of a mouse stays at the pointer |
 | "Select Text…" in that sheet shows the text of a link in a text field with handles, to copy all or a part of it | select with the mouse |

@@ -46,6 +46,12 @@ items_changed_cb (GMenuModel *menu,
     if (action)
       g_menu_item_set_attribute (item, "hidden-when", "s", "action-disabled");
 
+    /* There is no keyboard to press them on. The item stays, for the positions
+     * of the others, with an action that does not exist, so it never shows. */
+    if (action && g_variant_is_of_type (action, G_VARIANT_TYPE_STRING) &&
+        g_str_equal (g_variant_get_string (action, NULL), "app.shortcuts"))
+      g_menu_item_set_attribute (item, G_MENU_ATTRIBUTE_ACTION, "s", "none.shortcuts");
+
     for (guint j = 0; j < G_N_ELEMENTS (links); j++) {
       g_autoptr (GMenuModel) link = g_menu_item_get_link (item, links[j]);
       g_autoptr (GMenuModel) link_copy = link ? leave_out_disabled (link) : NULL;
@@ -77,7 +83,8 @@ leave_out_disabled (GMenuModel *menu)
  * ephy_menu_sheet_new:
  * @menu: the menu to show
  *
- * Creates a sheet without the items of @menu that cannot be used.
+ * Creates a sheet without the items of @menu that cannot be used, and without
+ * the window with the keyboard shortcuts.
  */
 PrielMenuSheet *
 ephy_menu_sheet_new (GMenuModel *menu)

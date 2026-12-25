@@ -5871,6 +5871,7 @@ ephy_window_show_menu_sheet (EphyWindow         *self,
     g_menu_append_section (menu, NULL, ephy_page_menu_button_get_menu_model (page_menu_button));
 
   sheet = ephy_menu_sheet_new (G_MENU_MODEL (menu));
+  adw_dialog_set_title (ADW_DIALOG (sheet), page_menu_button ? _("Main Menu") : _("Site Menu"));
   ephy_menu_sheet_set_zoom (sheet, ephy_site_menu_button_get_zoom_label (site_menu_button));
   for (guint i = 0; i < G_N_ELEMENTS (prefixes); i++)
     priel_menu_sheet_add_action_group (sheet, prefixes[i], ephy_window_get_action_group (self, prefixes[i]));
