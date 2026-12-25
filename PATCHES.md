@@ -49,6 +49,8 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | tests: Wait for a state instead of a time | Atoll | carried, belongs to the changes that the tests cover |
 | tests: Wait until the tab overview is open | Atoll | carried, belongs to the swipe in the overview |
 | tab-swipe: Close no tab while the overview moves | Atoll | carried until libadwaita is fixed, see below |
+| menu-sheet: Leave out the keyboard shortcuts | Atoll | carried, needs Priel |
+| window: Name the sheets after their menus | Atoll | carried, needs Priel |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
