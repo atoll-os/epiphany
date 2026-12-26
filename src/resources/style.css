@@ -128,6 +128,31 @@ bottombars headerbar button.entry-icon:not(.text-button) {
   min-width: 44px;
 }
 
+/* The address is 44 px high already, and all of it is for a finger. Priel's class
+ * would put a border inside of that, as for a button of 34 px. */
+.priel-touch bottombars headerbar .linked {
+  margin: 0;
+}
+
+.priel-touch bottombars headerbar .linked > button {
+  margin: 0;
+  border: none;
+}
+
+.priel-touch bottombars headerbar .linked > button:focus:focus-visible {
+  outline-offset: -2px;
+}
+
+.priel-touch bottombars headerbar .linked > button:dir(ltr):first-child,
+.priel-touch bottombars headerbar .linked > button:dir(rtl):last-child {
+  border-radius: 9px 0 0 9px;
+}
+
+.priel-touch bottombars headerbar .linked > button:dir(ltr):last-child,
+.priel-touch bottombars headerbar .linked > button:dir(rtl):first-child {
+  border-radius: 0 9px 9px 0;
+}
+
 bottombars .toolbar {
   padding: 0 6px 4px;
 }

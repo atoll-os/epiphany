@@ -282,6 +282,17 @@ if get_option('unit_tests').enabled()
   )
 
   if priel_dep.found()
+    touch_targets_test = executable('test-ephy-touch-targets',
+      'ephy-touch-targets-test.c',
+      resources,
+      dependencies: ephymain_dep,
+      c_args: test_cargs,
+    )
+    test('Touch targets test',
+         touch_targets_test,
+         env: envs
+    )
+
     menu_sheet_test = executable('test-ephy-menu-sheet',
       'ephy-menu-sheet-test.c',
       dependencies: ephymain_dep,
