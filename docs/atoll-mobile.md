@@ -45,6 +45,7 @@ Upstream already puts the address and the buttons at the bottom of a narrow wind
 | Pull the page down at its top to reload it. Needs a build with Priel (option `priel`) | the button in the address, Ctrl+R |
 | With an on-screen keyboard open, the field that was tapped is moved into view and the bars make room: only the line with the host stays, or the address while it is what is typed | tap the line for the address |
 | The downloads in a sheet, the newest first. A tap on one opens it | - |
+| The buttons in the header bars of the tab overview, the bookmarks and the dialogs, also the one that closes, are 44 px to touch and look as before. Needs a build with Priel | - |
 | The most visited sites in two columns without empty places; the buttons on them take a tap up to 10 px beside the icon | - |
 | Each web app in the list has its buttons on a line of their own | - |
 | The history fits; the button that clears it has only its icon | - |

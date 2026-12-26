@@ -51,6 +51,7 @@ so that it could go upstream; offering one there is done by hand, not by an agen
 | tab-swipe: Close no tab while the overview moves | Atoll | carried until libadwaita is fixed, see below |
 | menu-sheet: Leave out the keyboard shortcuts | Atoll | carried, needs Priel |
 | window: Name the sheets after their menus | Atoll | carried, needs Priel |
+| window: Make header buttons 44 px when narrow | Atoll | carried, needs Priel 0.0.9 |
 | docs: Describe Atoll's changes | Atoll | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md).
@@ -81,6 +82,6 @@ hostile addresses, the focus of the address, what stays while typing, the swipe 
 swipe), `test-ephy-site-menu-button` (names of search engines with "&", also in the message of a failure), `test-ephy-tab-swipe` (closing, going back, a page that asks first, two swipes in a row, pinned tabs, closing while the overview opens or closes), `test-ephy-tab-overview` (the same in Web's window, with the button and with a page that answers late),
 `test-ephy-screen-keyboard` (which change of size is a
 keyboard), `test-ephy-downloads-sheet` (order, a download that is removed, clearing with one still running, a failed one shown twice, the bar freed while the sheet is there), `test-ephy-thumbnail` (the shape of the picture for narrow, wide and short pages), `test-ephy-web-app-toast` (what the message says and launches), `test-ephy-text-selection-script` (what a finger selects and where the ends are, in WebKit: text, fields, frames, scrolling), `test-ephy-text-selection` (the handles and the bar), `test-ephy-pull-refresh-script` (which touches a page
-leaves to the browser, in WebKit) and, with Priel, `test-ephy-menu-sheet` (what is left out, submenus, the zoom and the address, activation), `test-ephy-text-sheet` (which text belongs to what is pressed, half characters, a page that does not answer, what is copied) and `test-ephy-pull-refresh` (nothing is pulled without the page's
+leaves to the browser, in WebKit) and, with Priel, `test-ephy-menu-sheet` (what is left out, submenus, the zoom and the address, activation), `test-ephy-touch-targets` (the buttons of the tab overview and of a dialog are 44 px, the address at the bottom and a wide window stay as they are), `test-ephy-text-sheet` (which text belongs to what is pressed, half characters, a page that does not answer, what is copied) and `test-ephy-pull-refresh` (nothing is pulled without the page's
 yes). They call the widgets directly; touches are not part of them. "File helpers test" fails when it runs as root, with and without these commits: root can delete what the
 test expects to be protected.

@@ -4767,6 +4767,36 @@ shortcuts_action_cb (EphyWindow *window)
   }
 }
 
+#ifdef HAVE_PRIEL
+static void
+add_touch_class (GtkWidget *window)
+{
+  gtk_widget_add_css_class (window, "priel-touch");
+}
+
+static void
+remove_touch_class (GtkWidget *window)
+{
+  gtk_widget_remove_css_class (window, "priel-touch");
+}
+
+/* The buttons of the header bars are for a finger in a narrow window, also those of the dialogs
+ * in it. Priel takes them from 34 px to 44 px and leaves their looks alone. The window has the
+ * class from the start and loses it when it is wide: the other way round it comes after the bars
+ * were measured, about which GTK complains. The style comes with Priel's first widget, and every
+ * page is in one (ephy-pull-refresh.c). */
+static void
+set_up_touch_targets (EphyWindow *window)
+{
+  AdwBreakpoint *wide = adw_breakpoint_new (adw_breakpoint_condition_parse ("min-width: 600.1px"));
+
+  add_touch_class (GTK_WIDGET (window));
+  g_signal_connect_object (wide, "apply", G_CALLBACK (remove_touch_class), window, G_CONNECT_SWAPPED);
+  g_signal_connect_object (wide, "unapply", G_CALLBACK (add_touch_class), window, G_CONNECT_SWAPPED);
+  adw_application_window_add_breakpoint (ADW_APPLICATION_WINDOW (window), wide);
+}
+#endif
+
 static void
 ephy_window_constructed (GObject *object)
 {
@@ -5024,6 +5054,9 @@ ephy_window_constructed (GObject *object)
                               NULL);
 
   adw_application_window_add_breakpoint (ADW_APPLICATION_WINDOW (window), breakpoint);
+#ifdef HAVE_PRIEL
+  set_up_touch_targets (window);
+#endif
 }
 
 static void
