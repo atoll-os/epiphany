@@ -177,11 +177,12 @@ test_address (void)
 {
   EphyWindow *window = open_window (360);
   GtkWidget *address = GTK_WIDGET (ephy_header_bar_get_title_widget (EPHY_HEADER_BAR (ephy_window_get_header_bar (window))));
-  GtkWidget *button = find_button (address);
+  GtkWidget *button;
   graphene_rect_t before, after;
 
-  ephy_wait_for (gtk_widget_get_height (address) >= 44);
+  ephy_wait_for (gtk_widget_get_height (address) >= 44 && find_button (address));
   settle ();
+  button = find_button (address);
   g_assert_true (gtk_widget_compute_bounds (button, address, &before));
 
   gtk_widget_remove_css_class (GTK_WIDGET (window), "priel-touch");
